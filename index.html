@@ -399,7 +399,7 @@ const plural=(n,uno,varios)=>n+' '+(n===1?uno:varios);
 const numeros=n=>plural(n,'número','números'),pesos=n=>plural(n,'peso','pesos'),huellitas=n=>plural(n,'huellita','huellitas');
 const MINIS={cards:'Más alta o más baja',memo:'Memoria de huellitas',pots:'Cuidado con las abejas',sleep:'El oso dormido',rps:'Piedra, papel o tijera',claw:'La garra'};
 const GIFTS={free:'Papelito gratis',hint:'Pista',coupon:'Cupón',double:'Huellita doble',easy:'Puntería fácil',gratis:'Turno gratis',dare:'Doble o nada',box:'Cajita misteriosa',grumpy:'Oso gruñón'};
-const DEF={v:9,price:5,bear:300,max:100,base:2,every:3,surprises:2,goal:20,hit:5,near:3,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),big:'Maquillaje',bigAt:2,coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
+const DEF={v:10,price:5,bear:300,max:100,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),big:'Maquillaje',bigAt:2,coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
 /* coupons saved by the English version */
 const OLD={'You pick the movie':'Tú eliges la película','Dessert is on me':'Yo invito el postre','Breakfast in bed':'Desayuno en la cama','One foot massage':'Un masaje de pies','No dishes for a day':'Un día sin lavar platos'},es=x=>Object.hasOwn(OLD,x)?OLD[x]:x;
 let set={...DEF},r=null,fresh=-1,mute=false;
@@ -421,7 +421,9 @@ try{const v=JSON.parse(localStorage.getItem(KEY)),o=v&&v.set;
   if(!(o.v>=7)&&!set.minis.includes('claw'))set.minis=[...set.minis,'claw'];
   if(!(o.v>=8))set.coupons=DEF.coupons.slice(0,3);
   if(!(o.v>=9))set.coupons=[...new Set([...set.coupons,...DEF.coupons.slice(3)])];
-  set.v=9}
+  /* closer guesses win more often, and an exact one a little less */
+  if(!(o.v>=10)){set.near=DEF.near;set.hit=DEF.hit}
+  set.v=10}
  if(v&&v.r&&v.r.v===3&&Object.hasOwn(KINDS,v.r.kind)){r={past:0,bears:0,honey:0,album:v.r.over?[v.r.kind]:[],saved:0,chosen:'',...v.r};mute=!!v.mute;if(r.mini&&!Object.hasOwn(MINIS,r.mini))r.mini='memo';r.gifts=r.gifts.map(g=>Object.hasOwn(GIFTS,g)?g:'');
   if(r.locked&&!r.seen&&!r.again&&!r.over){r.locked=false;r.tries=Math.max(0,r.tries-1);r.paid=Math.max(0,Math.round((r.paid-set.price)*100)/100)}}}catch(e){}
 function done(){try{localStorage.setItem(KEY,JSON.stringify({set,r,mute}))}catch(e){}render()}
@@ -965,7 +967,7 @@ for(const[id,o]of[['fMinis',MINIS],['fGifts',GIFTS]])for(const k in o){const l=h
  {const d=h('div','row'),b=act('quiet','Probar',()=>{if(id==='fGifts')return showGift(k,null,'Cerrar',true);trial=k;openMini()});b.type='button';b.setAttribute('aria-label','Probar '+o[k].toLowerCase());d.append(l,b);$(id).append(d)}}
 const ticked=id=>[...$(id).querySelectorAll('input:checked')].map(i=>i.value);
 function typed(){const max=num($('fMax').value,10,100,100),pr=Number($('fPrice').value);
- return{v:9,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):5,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,5),near:num($('fNear').value,0,20,3),minis:ticked('fMinis'),gifts:ticked('fGifts'),big:$('fBig').value.trim().slice(0,40),bigAt:num($('fBigAt').value,1,6,2),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
+ return{v:10,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):5,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),big:$('fBig').value.trim().slice(0,40),bigAt:num($('fBigAt').value,1,6,2),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
 /* play many quick tries, always naming well-spaced numbers: how often she earns paws, and how many a try is worth */
 function odds(t,total){
  const R=n=>Math.floor(Math.random()*n),u=unitOf(t.base),bag=usable(t);let paws=0,hits=0,n=cap(t.base,t.max),extra=0,lo=0,size=t.max,two=1,miss=0,ez=false,free=false,paid=0;
