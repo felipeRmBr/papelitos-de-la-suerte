@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Papelitos de la suerte</title>
-<meta name="claude:search" content="Juego de adivinar números con ositos, como una rifa o lotería chiquita (a guessing game in Spanish). Quien juega dice 2 números del 1 al 100 y abre un papelito doblado; cada intento cuesta unos pesos. Si se acerca o le atina, junta huellitas, y con 20 gana un oso. Hay minijuegos y papelitos con sorpresas. Hojas de cuaderno sobre un mantel azul de cuadros.">
+<meta name="claude:search" content="Juego de adivinar números con ositos, como una rifa o lotería chiquita (a guessing game in Spanish). Quien juega dice 2 números del 1 al 50 y abre un papelito doblado; cada intento cuesta unos pesos. Si se acerca o le atina, junta huellitas, y con 20 gana un oso. Hay minijuegos y papelitos con sorpresas. Hojas de cuaderno sobre un mantel azul de cuadros.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@400;600;700;800&display=swap">
@@ -108,6 +108,7 @@ input{display:block;width:100%;min-height:44px;font-size:16px;border:2px solid #
 body{grid-template-rows:auto minmax(0,1fr)}
 main{overflow-y:auto}
 @media(max-width:759px){.grid button{height:clamp(27px,4.2vh,38px)}}
+.grid.few{gap:5px 3px}.grid.few button{height:clamp(46px,7.6vh,60px);font-size:23px}.grid.few button:not([aria-pressed=true]){background:#eff3fd}
 .paper{position:relative}
 .paper em{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:var(--honey);color:var(--ink);font:800 13px/1 Nunito,sans-serif;padding:5px 8px;border-radius:9px;white-space:nowrap;z-index:1}
 .naming .paper em{width:13px;height:13px;padding:0;font-size:0;border-radius:50%;bottom:-5px}
@@ -399,7 +400,7 @@ const plural=(n,uno,varios)=>n+' '+(n===1?uno:varios);
 const numeros=n=>plural(n,'número','números'),pesos=n=>plural(n,'peso','pesos'),huellitas=n=>plural(n,'huellita','huellitas');
 const MINIS={cards:'Más alta o más baja',memo:'Memoria de huellitas',pots:'Cuidado con las abejas',sleep:'El oso dormido',rps:'Piedra, papel o tijera',claw:'La garra'};
 const GIFTS={free:'Papelito gratis',hint:'Pista',coupon:'Cupón',double:'Huellita doble',easy:'Puntería fácil',gratis:'Turno gratis',dare:'Doble o nada',box:'Cajita misteriosa',grumpy:'Oso gruñón'};
-const DEF={v:10,price:5,bear:300,max:100,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),big:'Maquillaje',bigAt:2,coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
+const DEF={v:11,price:10,bear:300,max:50,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),big:'Maquillaje',bigAt:2,coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
 /* coupons saved by the English version */
 const OLD={'You pick the movie':'Tú eliges la película','Dessert is on me':'Yo invito el postre','Breakfast in bed':'Desayuno en la cama','One foot massage':'Un masaje de pies','No dishes for a day':'Un día sin lavar platos'},es=x=>Object.hasOwn(OLD,x)?OLD[x]:x;
 let set={...DEF},r=null,fresh=-1,mute=false;
@@ -411,6 +412,8 @@ const usable=t=>t.gifts.filter(g=>g!=='coupon'||t.coupons.length);
 function paper(taken){let n;do n=1+rand(set.max);while(taken.includes(n));const u=usable(set);return{n,g:u.length&&rand(PAPERS)<set.surprises?u[rand(u.length)]:''}}
 function deal(){const nums=[],gifts=[],owned=r?r.album:[],fresh=KEYS.filter(k=>!owned.includes(k)),pool=fresh.length?fresh:KEYS;while(nums.length<PAPERS){const p=paper(nums);nums.push(p.n);gifts.push(p.g)}
  return{v:3,kind:pool[rand(pool.length)],nums,gifts,max:set.max,base:set.base,count:set.base,tries:0,paid:0,past:0,bears:0,paws:0,got:0,opened:[],named:[],locked:false,seen:false,again:false,found:'',mini:'',was:'',extra:0,easy:false,easyNext:false,gratis:false,gratisNext:false,due:'',hint:-1,double:false,doubleNext:false,coupon:'',over:'',honey:0,album:r?r.album:[],saved:r?r.saved:0,chosen:''}}
+/* when the board changes size, the papers on the table get new numbers */
+function fit(){if(r.max===set.max)return;r.max=set.max;r.named=[];r.nums=[];while(r.nums.length<PAPERS)r.nums.push(paper(r.nums).n)}
 /* a half-played round survives an accidental reload; settings from older versions carry over */
 try{const v=JSON.parse(localStorage.getItem(KEY)),o=v&&v.set;
  if(o){if(o.v>=3)set={...DEF,...o};else{for(const k of['price','bear','max','minis','gifts','coupons'])if(o[k]!=null)set[k]=o[k];if(!set.gifts.includes('double'))set.gifts=[...set.gifts,'double']}set.coupons=set.coupons.map(es);
@@ -423,9 +426,11 @@ try{const v=JSON.parse(localStorage.getItem(KEY)),o=v&&v.set;
   if(!(o.v>=9))set.coupons=[...new Set([...set.coupons,...DEF.coupons.slice(3)])];
   /* closer guesses win more often, and an exact one a little less */
   if(!(o.v>=10)){set.near=DEF.near;set.hit=DEF.hit}
-  set.v=10}
+  if(!(o.v>=11)){set.price=DEF.price;set.max=DEF.max}
+  set.v=11}
  if(v&&v.r&&v.r.v===3&&Object.hasOwn(KINDS,v.r.kind)){r={past:0,bears:0,honey:0,album:v.r.over?[v.r.kind]:[],saved:0,chosen:'',...v.r};mute=!!v.mute;if(r.mini&&!Object.hasOwn(MINIS,r.mini))r.mini='memo';r.gifts=r.gifts.map(g=>Object.hasOwn(GIFTS,g)?g:'');
-  if(r.locked&&!r.seen&&!r.again&&!r.over){r.locked=false;r.tries=Math.max(0,r.tries-1);r.paid=Math.max(0,Math.round((r.paid-set.price)*100)/100)}}}catch(e){}
+  if(r.locked&&!r.seen&&!r.again&&!r.over){r.locked=false;r.tries=Math.max(0,r.tries-1);r.paid=Math.max(0,Math.round((r.paid-set.price)*100)/100)}
+  if(!r.seen&&!r.over&&!r.locked&&!r.again)fit()}}catch(e){}
 function done(){try{localStorage.setItem(KEY,JSON.stringify({set,r,mute}))}catch(e){}render()}
 /* ---------- sounds ---------- */
 let ac=null,out=null,hush=null;
@@ -548,7 +553,7 @@ function surprise(gift){
 const after=()=>({past:Math.round((r.past+r.paid)*100)/100,bears:r.bears+1});
 function nextTry(total){
  for(const i of r.opened){const p=paper(r.nums);r.nums[i]=p.n;r.gifts[i]=p.g}
- r.opened=[];r.got=0;r.count=cap(total+r.extra,r.max);r.extra=0;
+ fit();r.opened=[];r.got=0;r.count=cap(total+r.extra,r.max);r.extra=0;
  for(const k of['double','easy','gratis']){r[k]=!!r[k+'Next'];r[k+'Next']=false}r.due='';
  r.was=r.mini||r.was;if(r.mini)r.honey=0;pour=0;r.mini=r.found='';r.locked=r.seen=r.again=false;r.named=[];fresh=-1}
 const newBear=()=>{r={...deal(),honey:r.honey,paws:Math.max(0,r.paws-set.goal),...after()}};
@@ -663,9 +668,9 @@ function render(){
  drawJar();
  $('paws').replaceChildren(pawIcon(),r.paws-(veil?r.got:0)+' de '+set.goal);
  const won=!naming&&!veil&&r.got>0;$('card').hidden=!won;
- if(won){$('card').className=r.nums[cur]>r.max/2?'high':'low';
+ if(won){$('card').className=Math.ceil(r.nums[cur]/10)>Math.ceil(r.max/20)?'high':'low';
   $('card').replaceChildren(h('b','','¡'+huellitas(r.got)+'!'),...Array.from({length:set.goal},(_,i)=>{const p=pawIcon(),k=i-(r.paws-r.got);p.setAttribute('class',i<r.paws?'on'+(fresh>=0&&k>=0?' just':''):'');p.style.animationDelay=350+Math.max(0,k)*180+'ms';return p}))}
- const G=$('grid'),drawn=naming?[]:out.map(i=>r.nums[i]),lastN=drawn.at(-1),pal=lastN?r.named.reduce((a,b)=>Math.abs(b-lastN)<Math.abs(a-lastN)?b:a):0,close=lastN&&Math.abs(pal-lastN)<=reach();G.classList.toggle('locked',!naming);
+ const G=$('grid'),drawn=naming?[]:out.map(i=>r.nums[i]),lastN=drawn.at(-1),pal=lastN?r.named.reduce((a,b)=>Math.abs(b-lastN)<Math.abs(a-lastN)?b:a):0,close=lastN&&Math.abs(pal-lastN)<=reach();G.classList.toggle('locked',!naming);G.classList.toggle('few',r.max<=60);
  if(G.children.length!==r.max)G.replaceChildren(...Array.from({length:r.max},(_,i)=>{const b=h('button','',i+1);b.onclick=()=>toggle(i+1);return b}));
  [...G.children].forEach((b,i)=>{const v=i+1,d=drawn.includes(v);b.disabled=!naming;b.classList.toggle('drawn',d);b.classList.toggle('exact',d&&r.named.includes(v));b.classList.toggle('near',d&&!r.named.includes(v)&&r.named.some(x=>Math.abs(x-v)<=reach()));b.classList.toggle('friend',!!close&&v===pal&&v!==lastN&&veil===2);b.classList.toggle('path',!!close&&v>Math.min(pal,lastN)&&v<Math.max(pal,lastN));b.setAttribute('aria-pressed',r.named.includes(i+1));b.classList.toggle('warm',!r.named.includes(i+1)&&r.named.some(x=>Math.abs(x-i-1)<=reach()))});
  $('named').hidden=true;document.querySelector('.act').classList.toggle('off',can||veil>0||party>0);$('named').replaceChildren(...[...r.named].sort((a,b)=>a-b).map(x=>h('b','',x)));
@@ -966,8 +971,8 @@ function openMini(){
 for(const[id,o]of[['fMinis',MINIS],['fGifts',GIFTS]])for(const k in o){const l=h('label'),i=h('input');i.type='checkbox';i.value=k;i.id=id+'-'+k;l.append(i,o[k]);
  {const d=h('div','row'),b=act('quiet','Probar',()=>{if(id==='fGifts')return showGift(k,null,'Cerrar',true);trial=k;openMini()});b.type='button';b.setAttribute('aria-label','Probar '+o[k].toLowerCase());d.append(l,b);$(id).append(d)}}
 const ticked=id=>[...$(id).querySelectorAll('input:checked')].map(i=>i.value);
-function typed(){const max=num($('fMax').value,10,100,100),pr=Number($('fPrice').value);
- return{v:10,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):5,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),big:$('fBig').value.trim().slice(0,40),bigAt:num($('fBigAt').value,1,6,2),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
+function typed(){const max=num($('fMax').value,10,100,50),pr=Number($('fPrice').value);
+ return{v:11,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):10,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),big:$('fBig').value.trim().slice(0,40),bigAt:num($('fBigAt').value,1,6,2),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
 /* play many quick tries, always naming well-spaced numbers: how often she earns paws, and how many a try is worth */
 function odds(t,total){
  const R=n=>Math.floor(Math.random()*n),u=unitOf(t.base),bag=usable(t);let paws=0,hits=0,n=cap(t.base,t.max),extra=0,lo=0,size=t.max,two=1,miss=0,ez=false,free=false,paid=0;
