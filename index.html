@@ -399,7 +399,7 @@ const PAPERS=6,unitOf=b=>b<5?1:2;
 const plural=(n,uno,varios)=>n+' '+(n===1?uno:varios);
 const numeros=n=>plural(n,'número','números'),pesos=n=>plural(n,'peso','pesos'),huellitas=n=>plural(n,'huellita','huellitas');
 const MINIS={cards:'Más alta o más baja',memo:'Memoria de huellitas',pots:'Cuidado con las abejas',sleep:'El oso dormido',rps:'Piedra, papel o tijera',claw:'La garra'};
-const GIFTS={free:'Papelito gratis',hint:'Pista',coupon:'Cupón',double:'Huellita doble',easy:'Puntería fácil',gratis:'Turno gratis',dare:'Doble o nada',box:'Cajita misteriosa',grumpy:'Oso gruñón'};
+const GIFTS={free:'Papelito gratis',hint:'Pista',coupon:'Cupón',double:'Huellitas dobles',easy:'Puntería fácil',gratis:'Turno gratis',dare:'Doble o nada',box:'Cajita misteriosa',grumpy:'Oso gruñón'};
 const DEF={v:11,price:10,bear:300,max:50,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),big:'Maquillaje',bigAt:2,coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
 /* coupons saved by the English version */
 const OLD={'You pick the movie':'Tú eliges la película','Dessert is on me':'Yo invito el postre','Breakfast in bed':'Desayuno en la cama','One foot massage':'Un masaje de pies','No dishes for a day':'Un día sin lavar platos'},es=x=>Object.hasOwn(OLD,x)?OLD[x]:x;
@@ -508,9 +508,9 @@ function unfold(i){if(veil||!ready()||r.opened.includes(i))return;
  if(!r.locked){r.locked=true;r.tries++;if(!r.gratis)r.paid=Math.round((r.paid+set.price)*100)/100}
  const from=$('papers').children[i].getBoundingClientRect(),gift=r.gifts[i]||'',far=Math.min(...r.named.map(n=>Math.abs(n-r.nums[i])));
  r.opened.push(i);r.seen=true;r.again=false;r.found=gift;fresh=i;if(r.hint===i)r.hint=-1;
- r.got=(far===0?set.hit:far<=reach()?1:0)*(r.double?2:1);r.paws+=r.got;
+ r.got=(far===0?set.hit:far<=reach()?1:0)*(r.double||gift==='double'?2:1);r.paws+=r.got;
  pour=!r.got&&jarOn()&&r.honey<set.every?1:0;r.honey+=pour;
- if(['double','easy','gratis'].includes(gift))r[gift+'Next']=true;
+ if(['easy','gratis'].includes(gift))r[gift+'Next']=true;
  if(gift==='coupon')r.coupon=set.coupons[rand(set.coupons.length)]||'';
  if(r.paws>=set.goal)win();else{surprise(gift);if(gift==='dare'||gift==='box')r.due=gift}
  veil=1;done();reveal(i,from,far)}
@@ -528,7 +528,7 @@ function reveal(i,from,far){
   else if(r.got)sfx.near();
   else sfx.miss();
   if(pour)wait(()=>drip(cell),450)};
- const show=gift&&giftNow()&&(!r.over||gift==='coupon');
+ const show=gift&&giftNow()&&(!r.over||gift==='coupon'||gift==='double');
  const peek=f=>{$('say').textContent='¡Mira! ¡Hay una sorpresa!';showGift(gift,f)};
  if(calm()){const last=()=>{wait(mark,300);wait(end,1100)};return show?peek(last):last()}
  const area=$('papers').getBoundingClientRect(),w=Math.max(150,from.width*1.2),t=w*.76,x=area.left+area.width/2-w/2,y=Math.max(8,area.top+area.height/2-t/2);
@@ -583,7 +583,7 @@ function found(){const g=giftNow(),lost=unitOf(r.base),t=g&&({
  free:'tienes un papelito gratis. ¡Abre otro!',
  hint:'ya sabes que el papelito marcado '+hintText()+'.',
  coupon:'ganaste un cupón.',
- double:'tu próximo intento vale doble.',
+ double:'',
  easy:'tu próximo intento es más fácil: ganas si quedas a '+wide()+' o menos.',
  gratis:'tu próximo intento es gratis.',
  grumpy:'en el próximo intento tienes '+numeros(lost)+' menos.'})[g];
@@ -630,7 +630,7 @@ function showGift(gift,then,label='Ver el número',test=false){
   free:['¡Papelito gratis!','Además de este, puedes abrir otro papelito sin pagar.'],
   hint:['¡Una pista!','Te marqué otro papelito. Su número '+hintText()+'.'],
   coupon:['¡Ganaste un cupón!',(test?set.coupons[0]||'Tu cupón':r.coupon)+'.'],
-  double:['¡Huellitas dobles!','En tu próximo intento, cada huellita que ganes cuenta como dos.'],
+  double:['¡Huellitas dobles!','Las huellitas que ganes con este papelito valen doble.'],
   easy:['¡Puntería fácil!','En tu próximo intento ganas si quedas a '+wide()+' o menos, en vez de '+set.near+'.'],
   gratis:['¡Turno gratis!','Tu próximo intento no cuesta nada.'],
   dare:['¡Doble o nada!',''],
@@ -648,7 +648,7 @@ function talk(){
  const n=need(),x=r.opened.length?r.nums[r.opened.at(-1)]:0;
  const near=r.named.map(y=>[Math.abs(y-x),y]).sort((a,b)=>a[0]-b[0])[0],f=found();
  if(r.over)return '¡Juntaste '+huellitas(set.goal)+'! '+(r.chosen==='saved'?'Te espero para tu premio grande.':r.chosen==='big'?'¡Y ganaste el premio grande!':'Me voy a casa contigo.');
- const won=r.got?(near[0]?'Era el '+x+' y dijiste '+near[1]+'. ¡':'¡El '+x+'! Le atinaste: ¡')+huellitas(r.got).replace(' ','\u00a0')+'!':'Era el '+x+'. Esta vez no';
+ const won=r.got?(near[0]?'Era el '+x+' y dijiste '+near[1]+'. ¡':'¡El '+x+'! Le atinaste: ¡')+(r.found==='double'&&!r.doubleNext?r.got/2+' x 2 = ':'')+huellitas(r.got).replace(' ','\u00a0')+'!':'Era el '+x+'. Esta vez no';
  if(ready()&&!r.again)return '¡Listo! Elige un papelito y ábrelo.';
  if(!r.locked)return(r.gratis?'¡Este intento es gratis! ':'')+(r.double?'¡Este intento vale doble! ':'')+(r.easy?'¡Puntería fácil! Ganas si quedas a '+reach()+' o menos. ':'')+(r.tries?'Elige '+numeros(n)+(r.double||r.easy||r.gratis||r.hint>=0?'.':' y luego un papelito.'):'Di '+numeros(n)+'. '+(set.near?'Si quedas a '+set.near+' o menos, ganas una huellita. ':'')+'¡Con '+set.goal+' me voy contigo!')+(r.hint>=0?' El papelito marcado '+hintText()+'.':'');
  return won+(f||(r.got?(r.mini?' ¡Y se llenó tu ollita!':''):r.mini?', ¡pero se llenó tu ollita!':jarOn()?', pero tu ollita ya va '+r.honey+' de '+set.every+'.':'.'))}
@@ -975,19 +975,20 @@ function typed(){const max=num($('fMax').value,10,100,50),pr=Number($('fPrice').
  return{v:11,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):10,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),big:$('fBig').value.trim().slice(0,40),bigAt:num($('fBigAt').value,1,6,2),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
 /* play many quick tries, always naming well-spaced numbers: how often she earns paws, and how many a try is worth */
 function odds(t,total){
- const R=n=>Math.floor(Math.random()*n),u=unitOf(t.base),bag=usable(t);let paws=0,hits=0,n=cap(t.base,t.max),extra=0,lo=0,size=t.max,two=1,miss=0,ez=false,free=false,paid=0;
+ const R=n=>Math.floor(Math.random()*n),u=unitOf(t.base),bag=usable(t);let paws=0,hits=0,n=cap(t.base,t.max),extra=0,lo=0,size=t.max,miss=0,ez=false,free=false,paid=0;
  const games={cards(b){let c=1+R(10),w=0;while(w<3){let x;do x=1+R(10);while(x===c);if((x-c)*(c<=5?1:-1)<0)return b;c=x;w++}return b+3*u},memo(b){let w=0;for(const p of[.97,.85,.65,.4]){if(Math.random()>p)break;w++}return b+w*u},sleep(b){return Math.random()<.35?b:b+u*(2+R(2))},pots(b){const l=[1,1,1,1,1,2,2,0,0];let w=0;for(let k=0;k<3;k++){const x=l.splice(R(l.length),1)[0];if(!x)return b;w+=x}return b+w*u},rps(b){return b+u*(R(2)+R(2)+R(2))},claw(b){let w=0;for(const v of[3,2,1])if(Math.random()<.5)w+=v;return b+w*u}};
  for(let i=1;i<=total;i++){
-  let again=true,open=0,next=1,ezN=false,freeN=false;if(!free)paid++;
+  let again=true,open=0,ezN=false,freeN=false;if(!free)paid++;
   while(again&&open<PAPERS){again=false;open++;
    /* n numbers spread across the range she thinks the paper is in */
    const x=lo+R(size),gap=size/n;let far=size;for(let j=0;j<n;j++)far=Math.min(far,Math.abs(lo+Math.floor(gap*(j+.5))-x));
-   const got=(far===0?t.hit:far<=(ez?t.near*2||3:t.near)?1:0)*two;paws+=got;if(got)hits++;else miss++;
-   const g=bag.length&&R(PAPERS)<t.surprises?bag[R(bag.length)]:'';lo=0;size=t.max;
+   const g=bag.length&&R(PAPERS)<t.surprises?bag[R(bag.length)]:'';
+   const got=(far===0?t.hit:far<=(ez?t.near*2||3:t.near)?1:0)*(g==='double'?2:1);paws+=got;if(got)hits++;else miss++;
+   lo=0;size=t.max;
    if(g==='free')again=true;if(g==='hint'){const f=Math.floor(t.max/2);if(R(t.max)<f)size=f;else{lo=f;size=t.max-f}}
-   if(g==='double')next=2;if(g==='easy')ezN=true;if(g==='gratis')freeN=true;if(g==='box')paws++;if(g==='grumpy')extra-=u}
+   if(g==='easy')ezN=true;if(g==='gratis')freeN=true;if(g==='box')paws++;if(g==='grumpy')extra-=u}
   const m=t.every&&miss>=t.every&&t.minis.length?t.minis[R(t.minis.length)]:'';if(m)miss=0;
-  n=cap((m?games[m](t.base):t.base)+extra,t.max);extra=0;two=next;ez=ezN;free=freeN}
+  n=cap((m?games[m](t.base):t.base)+extra,t.max);extra=0;ez=ezN;free=freeN}
  return{win:hits/total,tries:t.goal/(paws/total),paid:paid/total}}
 function chance(){const t=typed(),o=odds(t,100000),n=Math.max(1,Math.round(o.tries));
  $('chance').textContent='Gana huellitas en cerca del '+Math.round(o.win*100)+'% de los intentos, y un oso cada '+plural(n,'intento','intentos')+' más o menos. Para entonces ya pagó unos '+pesos(Math.round(n*o.paid*t.price))+' y el oso te cuesta '+t.bear+'.'}
