@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Papelitos de la suerte</title>
-<meta name="claude:search" content="Juego de adivinar números con ositos, como una rifa o lotería chiquita (a guessing game in Spanish). Quien juega dice 2 números del 1 al 50 y abre un papelito doblado; cada intento cuesta unos pesos. Si se acerca o le atina, junta huellitas, y con 20 gana un oso. Hay minijuegos y papelitos con sorpresas. Hojas de cuaderno sobre un mantel azul de cuadros.">
+<meta name="claude:search" content="Juego de adivinar números con ositos, como una rifa o lotería chiquita (a guessing game in Spanish). Quien juega elige 2 números del 1 al 50 y abre un papelito doblado; cada intento cuesta unos pesos. Si se acerca o le atina, junta huellitas, y con 20 gana un oso. Hay minijuegos y papelitos con sorpresas. Hojas de cuaderno sobre un mantel azul de cuadros.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@400;600;700;800&display=swap">
@@ -110,6 +110,8 @@ body{grid-template-rows:auto minmax(0,1fr)}
 main{overflow-y:auto}
 @media(max-width:759px){.grid button{height:clamp(27px,4.2vh,38px)}}
 .grid.few{gap:5px 3px}.grid.few button{height:clamp(46px,7.6vh,60px);font-size:23px}.grid.few button:not([aria-pressed=true]){background:#eff3fd}
+/* on phones the tiles share whatever height is left, so the buttons never cover a row */
+@media(max-width:759px){.grid.few button{height:clamp(30px,(100vh - 407px)/5,60px);height:clamp(30px,(100dvh - 407px)/5,60px)}}
 .paper{position:relative}
 .paper em{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:var(--honey);color:var(--ink);font:800 13px/1 Nunito,sans-serif;padding:5px 8px;border-radius:9px;white-space:nowrap;z-index:1}
 .naming .paper em{width:13px;height:13px;padding:0;font-size:0;border-radius:50%;bottom:-5px}
@@ -344,7 +346,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v10.1</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v10.2</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
@@ -653,7 +655,7 @@ function choose(gift,test,label){
   return b});
  $('gPick').replaceChildren(...B);
  $('gB').hidden=true;$('gNo').hidden=!two||safe;
- $('gP').textContent=two?(safe?'Escondí una huellita en una pata. Adivina cuál y es tuya. Como aún no tienes, no arriesgas nada.':'Escondí una huellita en una pata. Si la encuentras, es tuya. Si no, pierdes una.'):'Elige una. Dos traen huellitas y la otra… quién sabe.'}
+ $('gP').textContent=two?(safe?'Escondí una huellita en una pata. Adivina en cuál está y es tuya. Como aún no tienes huellitas, no arriesgas nada.':'Escondí una huellita en una pata. Si la encuentras, es tuya. Si no, pierdes una.'):'Elige una. Dos traen huellitas y la otra… quién sabe.'}
 let giftBusy=false;
 $('dGift').addEventListener('cancel',e=>{if(giftBusy||$('gB').hidden&&$('gNo').hidden)e.preventDefault()});
 function showGift(gift,then,label='Ver el número',test=false){
@@ -679,10 +681,10 @@ function showGift(gift,then,label='Ver el número',test=false){
 function talk(){
  const n=need(),x=r.opened.length?r.nums[r.opened.at(-1)]:0;
  const near=r.named.map(y=>[Math.abs(y-x),y]).sort((a,b)=>a[0]-b[0])[0],f=found();
- if(r.over)return '¡Juntaste '+huellitas(set.goal)+'! '+(r.chosen==='saved'?'Te espero para tu premio grande.':r.chosen==='big'?'¡Y ganaste el premio grande!':'Me voy a casa contigo.');
- const won=r.got?(near[0]?'Era el '+x+' y dijiste '+near[1]+'. ¡':'¡El '+x+'! Le atinaste: ¡')+(r.found==='double'&&!r.doubleNext?r.got/2+' x 2 = ':'')+huellitas(r.got).replace(' ','\u00a0')+'!':'Era el '+x+'. Esta vez no';
+ if(r.over)return '¡Juntaste '+huellitas(set.goal)+'! '+(r.chosen==='saved'?'Te espero para tu premio grande.':r.chosen==='big'?'¡Y ganaste el premio grande!':'¡Te ganaste un osito!');
+ const won=r.got?(near[0]?'Era el '+x+' y elegiste el '+near[1]+'. ¡':'¡El '+x+'! Le atinaste: ¡')+(r.found==='double'&&!r.doubleNext?r.got/2+' x 2 = ':'')+huellitas(r.got).replace(' ','\u00a0')+'!':'Era el '+x+'. Esta vez no';
  if(ready()&&!r.again)return '¡Listo! Elige un papelito y ábrelo.';
- if(!r.locked)return(r.gratis?'¡Este intento es gratis! ':'')+(r.double?'¡Este intento vale doble! ':'')+(r.easy?'¡Puntería fácil! Ganas si quedas a '+reach()+' o menos. ':'')+(r.tries?'Elige '+numeros(n)+(r.double||r.easy||r.gratis||r.hint>=0?'.':' y luego un papelito.'):'Di '+numeros(n)+'. '+(set.near?'Si quedas a '+set.near+' o menos, ganas una huellita. ':'')+'¡Con '+set.goal+' me voy contigo!')+(r.hint>=0?' El papelito marcado '+hintText()+'.':'');
+ if(!r.locked)return(r.gratis?'¡Este intento es gratis! ':'')+(r.double?'¡Este intento vale doble! ':'')+(r.easy?'¡Puntería fácil! Ganas si quedas a '+reach()+' o menos. ':'')+(r.tries?'Elige '+numeros(n)+(r.double||r.easy||r.gratis||r.hint>=0?'.':' y luego un papelito.'):'Elige '+numeros(n)+'. '+(set.near?'Si quedas a '+set.near+' o menos, ganas una huellita. ':'')+'¡Junta '+huellitas(set.goal).replace(' ','\u00a0')+' y te ganas un osito!')+(r.hint>=0?' El papelito marcado '+hintText()+'.':'');
  return won+(f||(r.got?(r.mini?' ¡Y se llenó tu ollita!':''):r.mini?', ¡pero se llenó tu ollita!':jarOn()?', pero tu ollita ya va '+r.honey+' de '+set.every+'.':'.'))}
 const pawIcon=()=>svg('<g fill="currentColor"><ellipse cx="18" cy="46" rx="11" ry="14"/><ellipse cx="38" cy="24" rx="11" ry="15"/><ellipse cx="62" cy="24" rx="11" ry="15"/><ellipse cx="82" cy="46" rx="11" ry="14"/><path d="M50 46c16 0 28 18 28 31 0 10-8 14-15 12-5-2-8-3-13-3s-8 1-13 3c-7 2-15-2-15-12 0-13 12-31 28-31Z"/></g>');
 function render(){
@@ -771,7 +773,7 @@ function settle(total,text,wait=0){
  let show;
  if(trial)show=()=>face('¡'+numeros(total)+'!',text,null,[act('main','Otra vez',openMini)]);
  else{const x=r.extra;nextTry(total);done();
-  show=()=>face('¡'+numeros(need())+'!',text+(x>0?' Tus sorpresas suman '+x+'.':x<0?' El oso gruñón te quita '+-x+'.':''),null,[act('main','Decir mis números',()=>$('dMini').close())])}
+  show=()=>face('¡'+numeros(need())+'!',text+(x>0?' Tus sorpresas suman '+x+'.':x<0?' El oso gruñón te quita '+-x+'.':''),null,[act('main','Elegir mis números',()=>$('dMini').close())])}
  /* the top edge stays put when the buttons change */
  if($('dMini').open)$('dMini').style.marginTop=$('dMini').getBoundingClientRect().top+'px';
  wait?later(show,wait):show()}
@@ -1083,7 +1085,7 @@ function openMini(){
     over=true;coin.style.visibility='hidden';
     if(prize){sfx.good(prize);zones.forEach(z=>z.el.classList.add(z.k&&z.k!==a?'no':'y'));if(prize===4)confetti($('dMini'))}else{sfx.bad();zones.forEach(z=>z.el.classList.add('no'))}
     say(prize?'¡Tres iguales!':'No salieron tres iguales.');
-    settle(base+prize*u,prize?'Salieron tres veces '+KINDS[a].name+'.':'No salieron tres ositos iguales.',1900)};
+    settle(base+prize*u,prize?KINDS[a].name+' salió tres veces.':'No salieron tres ositos iguales.',1900)};
    /* the rim of the coin leaves streaks, so it takes a few passes back and forth */
    const rim=[-11,-8.5,-6,-3.5,-1,1.5,4,6.5,9,11].map(o=>({o,w:2+R(1.6)}));
    const scrape=(from,to,len)=>{
