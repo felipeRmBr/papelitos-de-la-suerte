@@ -203,6 +203,7 @@ dialog:focus-visible{outline:none}
 @keyframes rubhint{from{translate:-24px 6px}to{translate:24px -6px}}
 .scratch div{position:absolute;border-radius:14px;background:#fff;display:grid;place-items:center;font:30px/1 "Gochi Hand",cursive}
 .scratch div img{width:64px;height:64px}
+#stage .scratch .want{display:flex;align-items:center;justify-content:center;gap:10px;background:none;font-size:25px}.scratch .want img{width:46px;height:46px}
 .scratch .in{animation:pop .35s cubic-bezier(.3,1.9,.5,1)}.scratch .y{background:var(--honey);box-shadow:0 0 0 3px var(--honey2)}.scratch .y img{animation:hop .5s ease-out 3}.scratch .no{opacity:.5}
 .pips{flex:0 0 100%;display:flex;justify-content:center;gap:12px}
 /* the claw machine */
@@ -356,7 +357,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v11.1</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v11.2</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
@@ -1067,62 +1068,68 @@ function openMini(){
    put(140);face(MINIS.tower,'Suelta cada osito sobre el de abajo. Si se cae la torre, pierdes los extras.',[box],[drop,stop]);
    hang();label();place();beat=setInterval(tick,8)},
   scratch(){
-   /* a coin scrapes the silver off a ticket: three bears alike win its prize */
-   const W=280,H=232,x0=Math.random(),prize=x0<.3?2:x0<.47?3:x0<.55?4:0,[a,b,c,d]=shuffle(KEYS),bears=shuffle(prize?[a,a,a,b,b,c]:[a,a,b,b,c,d]);
+   /* a coin scrapes the silver off a ticket: three bears alike are always there, but only four of the six squares can be scratched */
+   const W=280,H=232,PICKS=4,PRIZE=[0,0,1,4],[a,b,c,d]=shuffle(KEYS),bears=shuffle([a,a,a,b,c,d]);
    const box=h('div','scratch idle'),dpr=Math.min(3,devicePixelRatio||1),R=n=>Math.random()*n;
    const sheet=cls=>{const v=document.createElement('canvas');v.className=cls;v.width=W*dpr;v.height=H*dpr;const g=v.getContext('2d');g.scale(dpr,dpr);return[v,g]};
    const[cv,ctx]=sheet(''),[dust,dx2]=sheet('dust');
    const coin=svg('<circle cx="50" cy="50" r="46" fill="#ffcb3d" stroke="#a86e00" stroke-width="5"/><circle cx="50" cy="50" r="35" fill="none" stroke="#d99a0c" stroke-width="4"/><g transform="translate(27 26) scale(.46)" fill="#b87a08">'+PAWG+'</g><path d="M20 34A34 34 0 0 1 44 17" fill="none" stroke="#fff3c4" stroke-width="6" stroke-linecap="round"/>');coin.classList.add('coin');
-   const zones=[...bears.map((k,i)=>({k,x:10+i%3*88,y:10+Math.floor(i/3)*80,w:84,h:74})),{x:10,y:172,w:260,h:50}];
-   let over=false,p=null,lastHiss=0,way=0,tilt=0,flakes=[];
+   const zones=bears.map((k,i)=>({k,x:10+i%3*88,y:10+Math.floor(i/3)*80,w:84,h:74}));
+   const want=h('div','want'),count=h('span','','0 de 3'),pic=h('img');pic.src=urls[a];pic.alt=KINDS[a].name;pic.draggable=false;want.style.cssText='left:10px;top:172px;width:260px;height:50px';want.append(h('span','','Busca 3'),pic,count);box.append(want);
+   let over=false,p=null,cur=null,lastHiss=0,way=0,tilt=0,flakes=[];
    for(const z of zones){
     const el=h('div');z.el=el;el.style.cssText='left:'+z.x+'px;top:'+z.y+'px;width:'+z.w+'px;height:'+z.h+'px';
-    if(z.k){const i=h('img');i.src=urls[z.k];i.alt='';i.draggable=false;el.append(i)}else el.textContent='Premio: +'+(prize||[2,2,3,4][rand(4)])*u;
+    const img=h('img');img.src=urls[z.k];img.alt='';img.draggable=false;el.append(img);
     z.dots=[];for(let dx=5;dx<z.w;dx+=7)for(let dy=5;dy<z.h;dy+=7)z.dots.push([z.x+dx,z.y+dy]);z.all=z.dots.length;
     /* silver coating: a brushed gradient, speckles and the word to scratch */
     ctx.save();ctx.beginPath();ctx.roundRect?ctx.roundRect(z.x-1,z.y-1,z.w+2,z.h+2,14):ctx.rect(z.x-1,z.y-1,z.w+2,z.h+2);ctx.clip();
     const g=ctx.createLinearGradient(z.x,z.y,z.x+z.w,z.y+z.h);[['0','#98a1b5'],['.3','#dfe3ec'],['.5','#b3bacb'],['.75','#e6e9f1'],['1','#8f99af']].forEach(([o,c])=>g.addColorStop(+o,c));
     ctx.fillStyle=g;ctx.fillRect(z.x-1,z.y-1,z.w+2,z.h+2);
     for(let i=0;i<z.w*z.h/14;i++){ctx.fillStyle=i%2?'rgba(255,255,255,.35)':'rgba(70,80,110,.22)';ctx.fillRect(z.x+R(z.w),z.y+R(z.h),1+R(3),1)}
-    ctx.fillStyle='#5d6884';ctx.font=z.k?'34px "Gochi Hand",cursive':'28px "Gochi Hand",cursive';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(z.k?'?':'Premio',z.x+z.w/2,z.y+z.h/2+2);
+    ctx.fillStyle='#5d6884';ctx.font='34px "Gochi Hand",cursive';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',z.x+z.w/2,z.y+z.h/2+2);
     ctx.restore();box.append(el)}
    box.append(cv,dust,coin);ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';
    const say=t=>$('mP').textContent=t;
    const hold=(x,y)=>{coin.style.transform='translate('+x+'px,'+y+'px) rotate('+tilt+'deg)'};
    hold(140,130);
+   const hits=()=>zones.filter(z=>z.done&&z.k===a).length,left=()=>PICKS-zones.filter(z=>z.pick).length;
    const clear=z=>{
-    if(z.done)return;z.done=true;z.fade=1;z.el.classList.add('in');sfx.pop();
-    const same=z.k?zones.filter(y=>y.done&&y.k===z.k).length:0;
-    if(same===3){sfx.full();zones.forEach(y=>{if(y.k===z.k)y.el.classList.add('y')});say('¡Tres iguales!'+(zones[6].done?'':' Raspa tu premio.'))}
-    /* with no three alike, the prize strip has nothing left to say */
-    if(!prize&&!zones[6].done&&zones.every(y=>y.done||!y.k))return later(()=>clear(zones[6]),400);
-    if(zones.every(y=>y.done))finish()};
+    if(z.done)return;z.done=true;z.fade=1;z.el.classList.add('in');
+    if(z.k===a){z.el.classList.add('y');count.textContent=hits()+' de 3';sfx.good(hits())}else sfx.pop();
+    if(zones.filter(y=>y.done).length===PICKS)return finish();
+    say(hits()===3?'¡Los tres!':left()?'Te '+(left()===1?'queda ':'quedan ')+plural(left(),'casilla','casillas')+'.':'Termina de raspar tus casillas.')};
+   /* the squares left alone open at the end, to show where the others were */
    const finish=()=>{
-    over=true;coin.style.visibility='hidden';
-    if(prize){sfx.good(prize);zones.forEach(z=>z.el.classList.add(z.k&&z.k!==a?'no':'y'));if(prize===4)confetti($('dMini'))}else{sfx.bad();zones.forEach(z=>z.el.classList.add('no'))}
-    say(prize?'¡Tres iguales!':'No salieron tres iguales.');
-    settle(base+prize*u,prize?KINDS[a].name+' salió tres veces.':'No salieron tres ositos iguales.',1900)};
+    const n=hits(),win=PRIZE[n]*u;over=true;p=cur=null;coin.style.visibility='hidden';
+    say(n===3?'¡Encontraste los tres!':n===2?'¡Encontraste dos!':'Solo encontraste uno.');
+    later(()=>{if(n===3){sfx.full();confetti($('dMini'))}else n===2?sfx.good(2):sfx.bad();
+     for(const z of zones)if(!z.done){z.fade=1;z.el.classList.add('no')}else if(z.k!==a)z.el.classList.add('no')},500);
+    settle(base+win,n===3?'Encontraste los tres ositos.':n===2?'Encontraste dos de los tres ositos.':'Solo encontraste uno de los tres ositos.',2700)};
    /* the rim of the coin leaves streaks, so it takes a few passes back and forth */
    const rim=[-11,-8.5,-6,-3.5,-1,1.5,4,6.5,9,11].map(o=>({o,w:2+R(1.6)}));
    const scrape=(from,to,len)=>{
     const nx=-(to[1]-from[1])/len,ny=(to[0]-from[0])/len;
     for(const t of rim){if(Math.random()<.16)continue;const j=t.o+R(1)-.5;
      ctx.lineWidth=t.w;ctx.beginPath();ctx.moveTo(from[0]+nx*j,from[1]+ny*j);ctx.lineTo(to[0]+nx*j,to[1]+ny*j);ctx.stroke()}};
-   const rub=(x,y)=>{let fresh=false;for(const z of zones){if(z.done)continue;const was=z.dots.length;z.dots=z.dots.filter(([dx,dy])=>(dx-x)**2+(dy-y)**2>100);if(z.dots.length<was)fresh=true;if(z.dots.length<z.all*.25)clear(z)}return fresh};
+   const rub=(x,y)=>{let fresh=false;for(const z of[cur]){if(!z||z.done)continue;const was=z.dots.length;z.dots=z.dots.filter(([dx,dy])=>(dx-x)**2+(dy-y)**2>100);if(z.dots.length<was){fresh=true;if(!z.pick){z.pick=true;const k=left();if(k)say('Te '+(k===1?'queda ':'quedan ')+plural(k,'casilla','casillas')+'.');else say('¡Tu última casilla!')}}if(z.dots.length<z.all*.25)clear(z)}return fresh};
    const chip=(x,y,vx,vy)=>{if(flakes.length<140&&!calm())flakes.push({x:x+R(14)-7,y:y+R(8)-4,vx:vx*.12+R(1.6)-.8,vy:-R(1.6)+vy*.05,s:1.5+R(2.5),a:R(6),c:['#8f99af','#c9cfdc','#e6e9f1','#a7afc1'][rand(4)],life:1})};
    const at=e=>{const q=cv.getBoundingClientRect();return[(e.clientX-q.left)*W/q.width,(e.clientY-q.top)*H/q.height]};
    const draw=e=>{
     const to=at(e),from=p,dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy);
     if(len<1.5)return;
-    let fresh=false;scrape(from,to,len);
+    let fresh=false;
+    /* each stroke stays inside the square where it began, so the one next to it is never spent by accident */
+    if(cur){ctx.save();ctx.beginPath();ctx.rect(cur.x-2,cur.y-2,cur.w+4,cur.h+4);ctx.clip();scrape(from,to,len);ctx.restore()}
     for(let i=0;i<=len;i+=4)if(rub(from[0]+dx*i/len,from[1]+dy*i/len))fresh=true;
     p=to;tilt+=(Math.max(-28,Math.min(28,dx*2.2))-tilt)*.35;hold(...to);
     if(fresh)for(let i=0;i<Math.min(6,1+len/5);i++)chip(from[0]+dx*Math.random(),from[1]+dy*Math.random(),dx,dy);
     const t=performance.now(),turn=Math.sign(dx)||way;
     if(t-lastHiss>55||turn!==way){lastHiss=t;way=turn;hiss(fresh?(turn>0?3300:2500)+R(500):1300,{d:.085,v:fresh?.45:.16,q:.9,to:turn>0?4200:1900});if(fresh&&navigator.vibrate)try{navigator.vibrate(4)}catch(_){}}};
-   cv.onpointerdown=e=>{if(over||e.button)return;box.classList.remove('idle');try{cv.setPointerCapture(e.pointerId)}catch(_){}p=at(e);hold(...p)};
+   cv.onpointerdown=e=>{if(over||e.button)return;box.classList.remove('idle');try{cv.setPointerCapture(e.pointerId)}catch(_){}p=at(e);hold(...p);
+    cur=zones.find(z=>p[0]>z.x-3&&p[0]<z.x+z.w+3&&p[1]>z.y-3&&p[1]<z.y+z.h+3)||null;
+    if(cur&&!cur.pick&&!left()){cur=null;say('Ya elegiste tus '+PICKS+' casillas. Termina de rasparlas.')}};
    cv.onpointermove=e=>{if(over||!p)return;for(const m of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){if(over)break;draw(m)}};
-   cv.onpointerup=cv.onpointercancel=()=>{p=null};
+   cv.onpointerup=cv.onpointercancel=()=>{p=cur=null};
    /* dust falls, and what little is left of a finished square fades away */
    const tick=()=>{
     for(const z of zones)if(z.fade>0){z.fade-=.07;ctx.save();ctx.globalAlpha=z.fade<=0?1:.22;ctx.fillRect(z.x-2,z.y-2,z.w+4,z.h+4);ctx.restore()}
@@ -1130,7 +1137,7 @@ function openMini(){
     dx2.clearRect(0,0,W,H);tick.on=flakes.length>0;
     flakes=flakes.filter(f=>{f.vy+=.16;f.x+=f.vx;f.y+=f.vy;f.a+=.2;f.life-=.022;if(f.life<=0||f.y>H)return false;
      dx2.save();dx2.globalAlpha=Math.min(1,f.life*2);dx2.translate(f.x,f.y);dx2.rotate(f.a);dx2.fillStyle=f.c;dx2.fillRect(-f.s/2,-f.s/2,f.s,f.s*.7);dx2.restore();return true})};
-   face(MINIS.scratch,'Raspa con la moneda. Con tres ositos iguales ganas el premio.',[box],[]);
+   face(MINIS.scratch,'Elige '+PICKS+' casillas y ráspalas. Con 2 ositos iguales al de abajo ganas '+numeros(PRIZE[2]*u)+' más; con los 3, '+numeros(PRIZE[3]*u)+' más.',[box],[]);
    beat=setInterval(tick,16)}})[trial||r.mini]();
  if(!$('dMini').open)$('dMini').showModal()}
 /* ---------- backup: the whole game as a code to keep somewhere else ---------- */
@@ -1310,7 +1317,7 @@ function typed(){const max=num($('fMax').value,10,100,50),pr=Number($('fPrice').
 /* play many quick tries, always naming well-spaced numbers: how often she earns paws, and how many a try is worth */
 function odds(t,total){
  const R=n=>Math.floor(Math.random()*n),u=unitOf(t.base),bag=usable(t);let paws=0,hits=0,n=cap(t.base,t.max),extra=0,lo=0,size=t.max,miss=0,ez=false,free=false,paid=0;
- const games={cards(b){let c=1+R(10),w=0;while(w<3){let x;do x=1+R(10);while(x===c);if((x-c)*(c<=5?1:-1)<0)return b;c=x;w++}return b+3*u},memo(b){let w=0;for(const p of[.97,.85,.65,.4]){if(Math.random()>p)break;w++}return b+w*u},sleep(b){return Math.random()<.35?b:b+u*(2+R(2))},pots(b){const l=[1,1,1,1,1,2,2,0,0];let w=0;for(let k=0;k<3;k++){const x=l.splice(R(l.length),1)[0];if(!x)return b;w+=x}return b+w*u},tele(b){return b+u*(R(2)+R(2)+R(2))},tower(b){return Math.random()<.6?b+3*u:b},scratch(b){const x=Math.random();return b+u*(x<.3?2:x<.47?3:x<.55?4:0)},claw(b){let w=0;for(const v of[3,2,1])if(Math.random()<.5)w+=v;return b+w*u}};
+ const games={cards(b){let c=1+R(10),w=0;while(w<3){let x;do x=1+R(10);while(x===c);if((x-c)*(c<=5?1:-1)<0)return b;c=x;w++}return b+3*u},memo(b){let w=0;for(const p of[.97,.85,.65,.4]){if(Math.random()>p)break;w++}return b+w*u},sleep(b){return Math.random()<.35?b:b+u*(2+R(2))},pots(b){const l=[1,1,1,1,1,2,2,0,0];let w=0;for(let k=0;k<3;k++){const x=l.splice(R(l.length),1)[0];if(!x)return b;w+=x}return b+w*u},tele(b){return b+u*(R(2)+R(2)+R(2))},tower(b){return Math.random()<.6?b+3*u:b},scratch(b){const x=Math.random();return b+u*(x<.2?4:x<.8?1:0)},claw(b){let w=0;for(const v of[3,2,1])if(Math.random()<.5)w+=v;return b+w*u}};
  for(let i=1;i<=total;i++){
   let again=true,open=0,ezN=false,freeN=false;if(!free)paid++;
   while(again&&open<PAPERS){again=false;open++;
