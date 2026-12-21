@@ -343,7 +343,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 .wait .paper.hinted{filter:none}.paper.hinted{outline:3px solid var(--honey)}
 .naming .paper.hinted em{width:auto;height:auto;padding:4px 6px;font-size:13px;border-radius:8px;bottom:-9px}
 
-#card svg{width:100%;height:auto;max-height:30px;display:block}#card .on{color:var(--red)}#card .just{animation:stamp .5s .25s both}
+#card svg{width:100%;height:auto;max-height:30px;display:block}#card .on{color:var(--red)}#card .new{color:#f58a07}#card .just{animation:stamp .5s .25s both}
 @keyframes stamp{from{transform:scale(2.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){#card .just{animation:none}}
 #grid button.warm{background:#fff0c2}
@@ -368,7 +368,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v12.0</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v12.1</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
@@ -568,7 +568,7 @@ $('pick').onclick=()=>{if(r.locked||r.over)return;while(r.named.length<need()){c
 function unfold(i){if(veil||!ready()||r.opened.includes(i))return;if(!r.locked&&shutNow())return guard();
  if(!r.locked){r.locked=true;r.tries++;if(!r.gratis){r.paid=Math.round((r.paid+set.price)*100)/100;if(set.price){r.owe=Math.round((r.owe+set.price)*100)/100;r.oweN++}}}
  const from=$('papers').children[i].getBoundingClientRect(),gift=r.gifts[i]||'',far=Math.min(...r.named.map(n=>Math.abs(n-r.nums[i])));
- r.opened.push(i);r.seen=true;r.again=false;r.found=gift;fresh=i;if(r.hint===i)r.hint=-1;
+ r.opened.push(i);r.seen=true;r.again=false;r.found=gift;fresh=i;r.plus=0;if(r.hint===i)r.hint=-1;
  r.got=(far===0?set.hit:far<=reach()?1:0)*(r.double||gift==='double'?2:1);r.paws+=r.got;
  pour=!r.got&&jarOn()&&r.honey<set.every?1:0;r.honey+=pour;
  if(Object.hasOwn(r.bag,gift))r.bag[gift]++;
@@ -583,7 +583,7 @@ function reveal(i,from,far){
  const mark=()=>{sfx.stamp();veil=2;render();cell.classList.add('stampin')};
  const end=()=>{veil=0;party=r.over?1:0;render();cell.classList.remove('stampin');
   if(r.got){$('paws').classList.remove('bump');void $('paws').offsetWidth;$('paws').classList.add('bump')}
-  if(r.got)for(let k=0;k<r.got;k++)wait(()=>sfx.paw(k),350+k*180);
+  if(r.got)for(let k=0;k<wonNow();k++)wait(()=>sfx.paw(k),350+k*180);
   if(r.over){confetti();bear()}
   else if(far===0)confetti();
   else if(r.got)sfx.near();
@@ -670,7 +670,7 @@ const box=c=>svg(ART.gift.replace('#df2f2a',c[0]).replace('#f2554f',c[1])),BOXES
 const inside=n=>svg(n===2?print(2,18,.5)+print(48,34,.5):n?print(14,14,.72):'<g stroke="#172754" stroke-width="3" stroke-linejoin="round"><path d="M36 10h30v40c0 5 4 8 9 12 11 8 9 25-6 28-9 2-18-2-24-8-7-6-9-12-9-22Z" fill="#4b7be0"/><path d="M36 10h30v13H36Z" fill="#fff"/><path d="M70 60c10 6 12 14 8 22" fill="none"/></g><path d="M38 33h26M38 43h26" stroke="#fff" stroke-width="4"/>');
 /* pick one, wait, see what it was; give() keeps the result */
 function choose(gift,test,label){
- const was=()=>r.paws-(veil?r.got:0),give=n=>{if(test)return;r.paws+=n;r.due='';if(r.paws>=set.goal)win();done()};
+ const was=()=>r.paws-(veil?r.got:0),give=n=>{if(test)return;r.paws+=n;r.plus=Math.max(0,n);r.due='';if(r.paws>=set.goal)win();done()};
  const safe=!test&&!was(),two=gift==='dare',prizes=two?shuffle([1,0]):shuffle([2,1,0]);
  const now=()=>test?'':' Ahora llevas '+was()+'.';
  const B=prizes.map((_,i)=>{const b=h('button');b.type='button';b.setAttribute('aria-label',two?['Pata izquierda','Pata derecha'][i]:'Cajita '+(i+1));b.append(two?fist():box(BOXES[i]));
@@ -734,7 +734,7 @@ function render(){
  $('paws').replaceChildren(pawIcon(),r.paws-(veil?r.got:0)+' de '+set.goal);
  const won=!naming&&!veil&&r.got>0;$('card').hidden=!won;
  if(won){$('card').className=Math.ceil(r.nums[cur]/10)>Math.ceil(r.max/20)?'high':'low';
-  $('card').replaceChildren(h('b','','¡'+huellitas(r.got)+'!'),...Array.from({length:set.goal},(_,i)=>{const p=pawIcon(),k=i-(r.paws-r.got);p.setAttribute('class',i<r.paws?'on'+(fresh>=0&&k>=0?' just':''):'');p.style.animationDelay=350+Math.max(0,k)*180+'ms';return p}))}
+  $('card').replaceChildren(h('b','','¡'+huellitas(wonNow())+'!'),...Array.from({length:set.goal},(_,i)=>{const p=pawIcon(),k=i-(r.paws-wonNow());p.setAttribute('class',i<r.paws?'on'+(k>=0?' new'+(fresh>=0?' just':''):''):'');p.style.animationDelay=350+Math.max(0,k)*180+'ms';return p}))}
  const G=$('grid'),drawn=naming?[]:out.map(i=>r.nums[i]),lastN=drawn.at(-1),pal=lastN?r.named.reduce((a,b)=>Math.abs(b-lastN)<Math.abs(a-lastN)?b:a):0,close=lastN&&Math.abs(pal-lastN)<=reach();G.classList.toggle('locked',!naming);G.classList.toggle('few',r.max<=60);
  if(G.children.length!==r.max)G.replaceChildren(...Array.from({length:r.max},(_,i)=>{const b=h('button','',i+1);b.onclick=()=>toggle(i+1);return b}));
  [...G.children].forEach((b,i)=>{const v=i+1,d=drawn.includes(v);b.disabled=!naming;b.classList.toggle('drawn',d);b.classList.toggle('exact',d&&r.named.includes(v));b.classList.toggle('near',d&&!r.named.includes(v)&&r.named.some(x=>Math.abs(x-v)<=reach()));b.classList.toggle('friend',!!close&&v===pal&&v!==lastN&&veil===2);b.classList.toggle('path',!!close&&v>Math.min(pal,lastN)&&v<Math.max(pal,lastN));b.setAttribute('aria-pressed',r.named.includes(i+1));b.classList.toggle('warm',!r.named.includes(i+1)&&r.named.some(x=>Math.abs(x-i-1)<=reach()))});
@@ -742,6 +742,8 @@ function render(){
  $('go').textContent=undecided()?'Elegir mi premio':r.over?'Ir por otro oso':can?'Toca un papelito':naming?(left===1?'Falta ':'Faltan ')+numeros(left):r.mini?'Jugar minijuego':'Intentar otra vez';
  $('go').disabled=naming||can||veil>0;
  $('pick').hidden=!naming||!left;$('fin').hidden=naming||can||veil>0}
+/* paws won with the last paper, counting the ones its surprise gave */
+const wonNow=()=>r.got+(r.plus||0);
 const bigOn=()=>!!set.big&&set.bigAt>0;
 const undecided=()=>!!r.over&&bigOn()&&!r.chosen;
 let asking=false,bill=false;
