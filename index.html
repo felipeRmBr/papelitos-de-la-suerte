@@ -1153,7 +1153,7 @@ $('bkSave').onclick=()=>backup('Guardar respaldo');$('winK').onclick=()=>backup(
 /* ask the browser not to clear the game on its own; Firefox would show a prompt, so not there */
 if(!/Firefox/.test(navigator.userAgent))try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
 /* ---------- cloud: the game saves itself in Firestore, under the random key in the private link ---------- */
-const CLOUD={base:'https://firestore.googleapis.com/v1',project:'',key:''},NUBE=KEY+'-nube';
+const CLOUD={base:'https://firestore.googleapis.com/v1',project:'papelitos-de-la-suerte',key:'AIzaSyDm3ACZXNSqk6AFS5U7acXvYzpDuFm-990'},NUBE=KEY+'-nube';
 const cloudOk=!!CLOUD.project&&/(^|\.)github\.io$|^127\.0\.0\.1$/.test(location.hostname);
 /* id: the key. ut: when the cloud copy we know was written. sig, prog: what we had then. sent: our latest writes, to recognise one whose answer got lost */
 let C={id:'',ut:'',sig:'',prog:'',at:0,sent:[]},cT=0,sending=false,held=false,gate=false;
