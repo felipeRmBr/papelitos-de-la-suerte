@@ -343,10 +343,20 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 @keyframes stamp{from{transform:scale(2.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){#card .just{animation:none}}
 #grid button.warm{background:#fff0c2}
+/* the PIN screen and the running account */
+#tryT small{display:block;font-size:13px;line-height:1.1;font-weight:700;color:var(--soft)}
+#dLock img{width:84px;height:84px}
+#lA{margin-top:8px;font-weight:800}
+#dots{display:flex;justify-content:center;gap:14px;margin:14px 0}
+#dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}#dots i.on{background:var(--ink)}
+#dots.no{animation:nope .35s}@keyframes nope{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#keys button{height:46px;padding:0;font-size:20px}#keys button:disabled{opacity:.4}
+#dLock .stackb:empty{display:none}
+@media(max-height:640px){#dLock{padding:14px 18px}#dLock img{display:none}}
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v10.2</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v11.0</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
@@ -358,6 +368,8 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 <dialog id="dGift"><p class="tag" id="gTag"></p><div id="gArt"></div><div id="gPick"></div><h2 id="gH"></h2><p id="gP"></p><div class="stackb"><button class="main" id="gB" data-close>Ver el número</button><button class="quiet" id="gNo" data-close>Mejor no</button></div></dialog>
 <dialog id="dMini"><h2 id="mH"></h2><p id="mP" aria-live="polite"></p><div id="stage"></div><div class="stackb" id="mBtns"></div></dialog>
 <dialog id="dRules"><h2>Reglas</h2><form id="rulesF"><div class="form">
+ <fieldset class="bk"><legend>Cuenta</legend><p class="note" id="oT"></p><button class="quiet" type="button" id="oB"></button></fieldset>
+ <fieldset class="bk"><legend>Candado</legend><p class="note" id="kT"></p><button class="quiet" type="button" id="kB"></button><button class="quiet" type="button" id="kX">Quitar candado</button></fieldset>
  <label>Precio por intento <small>(en pesos)</small><input id="fPrice" type="number" inputmode="decimal" min="0" max="10000" step="any" required></label>
  <label>Lo que cuesta un oso <small>(en pesos)</small><input id="fBear" type="number" inputmode="numeric" min="0" max="100000" required></label>
  <label>Números en cada intento<input id="fBase" type="number" inputmode="numeric" min="1" max="50" required></label>
@@ -378,6 +390,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
  <fieldset class="bk"><legend>Respaldo</legend><p class="note" id="bkT"></p><button class="quiet" type="button" id="bkSave">Guardar respaldo</button><button class="quiet" type="button" id="bkLoad">Recuperar respaldo</button></fieldset></div>
  <div class="stackb"><button class="main">Guardar</button><button class="quiet" type="button" data-close>Volver al juego</button></div></form></dialog>
 <dialog id="dSave"><h2 id="sH"></h2><p id="sP" aria-live="polite"></p><textarea id="sT" aria-label="Código de respaldo" spellcheck="false" autocomplete="off" autocapitalize="off" hidden></textarea><div class="stackb" id="sB"></div></dialog>
+<dialog id="dLock"><img id="lI" alt=""><h2 id="lH"></h2><p id="lP" aria-live="polite"></p><p id="lA"></p><div id="dots" role="img"></div><div id="keys"></div><div class="stackb" id="lB"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 {
@@ -432,7 +445,7 @@ const plural=(n,uno,varios)=>n+' '+(n===1?uno:varios);
 const numeros=n=>plural(n,'número','números'),pesos=n=>plural(n,'peso','pesos'),huellitas=n=>plural(n,'huellita','huellitas');
 const MINIS={cards:'Más alta o más baja',memo:'Memoria de huellitas',pots:'Cuidado con las abejas',sleep:'El oso dormido',claw:'La garra',tele:'Telepatía',tower:'Torre de ositos',scratch:'Rasca y gana'};
 const GIFTS={free:'Papelito gratis',hint:'Pista',coupon:'Cupón',double:'Huellitas dobles',easy:'Puntería fácil',gratis:'Turno gratis',dare:'Doble o nada',box:'Cajita misteriosa',grumpy:'Oso gruñón'};
-const DEF={v:12,price:10,bear:300,max:50,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),big:'Maquillaje',bigAt:2,coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
+const DEF={v:13,pin:'',price:10,bear:300,max:50,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),big:'Maquillaje',bigAt:2,coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
 /* coupons saved by the English version */
 const OLD={'You pick the movie':'Tú eliges la película','Dessert is on me':'Yo invito el postre','Breakfast in bed':'Desayuno en la cama','One foot massage':'Un masaje de pies','No dishes for a day':'Un día sin lavar platos'},es=x=>Object.hasOwn(OLD,x)?OLD[x]:x;
 let set={...DEF},r=null,fresh=-1,mute=false;
@@ -443,7 +456,7 @@ const usable=t=>t.gifts.filter(g=>g!=='coupon'||t.coupons.length);
 /* a paper's number and any surprise are set when it lands on the table, before numbers are named; no two on the table match */
 function paper(taken){let n;do n=1+rand(set.max);while(taken.includes(n));const u=usable(set);return{n,g:u.length&&rand(PAPERS)<set.surprises?u[rand(u.length)]:''}}
 function deal(){const nums=[],gifts=[],owned=r?r.album:[],fresh=KEYS.filter(k=>!owned.includes(k)),pool=fresh.length?fresh:KEYS;while(nums.length<PAPERS){const p=paper(nums);nums.push(p.n);gifts.push(p.g)}
- return{v:3,kind:pool[rand(pool.length)],nums,gifts,max:set.max,base:set.base,count:set.base,tries:0,paid:0,past:0,bears:0,paws:0,got:0,opened:[],named:[],locked:false,seen:false,again:false,found:'',mini:'',was:'',extra:0,easy:false,easyNext:false,gratis:false,gratisNext:false,due:'',hint:-1,double:false,doubleNext:false,coupon:'',over:'',honey:0,album:r?r.album:[],saved:r?r.saved:0,chosen:''}}
+ return{v:3,kind:pool[rand(pool.length)],nums,gifts,max:set.max,base:set.base,count:set.base,tries:0,paid:0,past:0,owe:0,oweN:0,bears:0,paws:0,got:0,opened:[],named:[],locked:false,seen:false,again:false,found:'',mini:'',was:'',extra:0,easy:false,easyNext:false,gratis:false,gratisNext:false,due:'',hint:-1,double:false,doubleNext:false,coupon:'',over:'',honey:0,album:r?r.album:[],saved:r?r.saved:0,chosen:''}}
 /* when the board changes size, the papers on the table get new numbers */
 function fit(){if(r.max===set.max)return;r.max=set.max;r.named=[];r.nums=[];while(r.nums.length<PAPERS)r.nums.push(paper(r.nums).n)}
 /* a half-played round survives an accidental reload; settings from older versions carry over */
@@ -460,8 +473,8 @@ try{const v=JSON.parse(localStorage.getItem(KEY)),o=v&&v.set;
   if(!(o.v>=10)){set.near=DEF.near;set.hit=DEF.hit}
   if(!(o.v>=11)){set.price=DEF.price;set.max=DEF.max}
   if(!(o.v>=12))set.minis=[...new Set([...set.minis.filter(m=>m!=='rps'),'tele','tower','scratch'])];
-  set.v=12}
- if(v&&v.r&&v.r.v===3&&Object.hasOwn(KINDS,v.r.kind)){r={past:0,bears:0,honey:0,album:v.r.over?[v.r.kind]:[],saved:0,chosen:'',...v.r};mute=!!v.mute;if(r.mini&&!Object.hasOwn(MINIS,r.mini))r.mini='tele';r.gifts=r.gifts.map(g=>Object.hasOwn(GIFTS,g)?g:'');
+  set.v=13}
+ if(v&&v.r&&v.r.v===3&&Object.hasOwn(KINDS,v.r.kind)){r={past:0,owe:0,oweN:0,bears:0,honey:0,album:v.r.over?[v.r.kind]:[],saved:0,chosen:'',...v.r};mute=!!v.mute;if(r.mini&&!Object.hasOwn(MINIS,r.mini))r.mini='tele';r.gifts=r.gifts.map(g=>Object.hasOwn(GIFTS,g)?g:'');
   if(r.locked&&!r.seen&&!r.again&&!r.over){r.locked=false;r.tries=Math.max(0,r.tries-1);r.paid=Math.max(0,Math.round((r.paid-set.price)*100)/100)}
   if(!r.seen&&!r.over&&!r.locked&&!r.again)fit()}}catch(e){}
 function done(){try{localStorage.setItem(KEY,JSON.stringify({set,r,mute}))}catch(e){}cloudSoon();render()}
@@ -537,8 +550,8 @@ const ready=()=>!r.over&&!r.seen&&(r.locked||r.named.length===need());
 const cap=(n,max)=>Math.max(1,Math.min(n,Math.floor(max/2)));
 function toggle(n){if(r.locked||r.over)return;const i=r.named.indexOf(n);if(i>=0)r.named.splice(i,1);else if(r.named.length<need())r.named.push(n);else return toast('Solo '+numeros(need())+' en este intento. Toca uno para quitarlo.');done()}
 $('pick').onclick=()=>{if(r.locked||r.over)return;while(r.named.length<need()){const n=1+rand(r.max);if(!r.named.includes(n))r.named.push(n)}done()};
-function unfold(i){if(veil||!ready()||r.opened.includes(i))return;
- if(!r.locked){r.locked=true;r.tries++;if(!r.gratis)r.paid=Math.round((r.paid+set.price)*100)/100}
+function unfold(i){if(veil||!ready()||r.opened.includes(i))return;if(!r.locked&&shutNow())return guard();
+ if(!r.locked){r.locked=true;r.tries++;if(!r.gratis){r.paid=Math.round((r.paid+set.price)*100)/100;if(set.price){r.owe=Math.round((r.owe+set.price)*100)/100;r.oweN++}}}
  const from=$('papers').children[i].getBoundingClientRect(),gift=r.gifts[i]||'',far=Math.min(...r.named.map(n=>Math.abs(n-r.nums[i])));
  r.opened.push(i);r.seen=true;r.again=false;r.found=gift;fresh=i;if(r.hint===i)r.hint=-1;
  r.got=(far===0?set.hit:far<=reach()?1:0)*(r.double||gift==='double'?2:1);r.paws+=r.got;
@@ -583,7 +596,7 @@ function surprise(gift){
 }
 /* every try starts with a clean board, and opened papers are swapped for fresh ones */
 /* totals carried over once a bear is won */
-const after=()=>({past:Math.round((r.past+r.paid)*100)/100,bears:r.bears+1});
+const after=()=>({past:Math.round((r.past+r.paid)*100)/100,bears:r.bears+1,owe:r.owe,oweN:r.oweN});
 function nextTry(total){
  for(const i of r.opened){const p=paper(r.nums);r.nums[i]=p.n;r.gifts[i]=p.g}
  fit();r.opened=[];r.got=0;r.count=cap(total+r.extra,r.max);r.extra=0;
@@ -598,7 +611,8 @@ $('fin').onclick=()=>{
  if(won)newBear();else if(!r.mini)nextTry(r.base);
  done();
  const p=r.paws,keep='Ya llevas '+p+' de '+set.goal+' huellitas. '+(p===1?'Te la guardo.':'Te las guardo.');
- prize(img,'¡Hasta la próxima!',(won?(how==='saved'?'Tu osito queda guardado.':how==='big'?'¡Disfruta tu premio grande!':'¡Disfruta tu oso!')+(p?' '+keep:''):p?keep:'Aquí te espero para juntar tus huellitas.')+(r.mini?' Y te debo un minijuego.':''),'Seguir jugando');
+ prize(img,'¡Hasta la próxima!',(won?(how==='saved'?'Tu osito queda guardado.':how==='big'?'¡Disfruta tu premio grande!':'¡Disfruta tu oso!')+(p?' '+keep:''):p?keep:'Aquí te espero para juntar tus huellitas.')+(r.mini?' Y te debo un minijuego.':'')+(r.owe?' '+account():''),set.pin?'Listo':'Seguir jugando');
+ shutIt();
  $('winK').hidden=!(r.paws||r.bears||r.saved)||readBk().mark===mark()||!!C.id};
 $('go').onclick=()=>{
  if(veil||party||!r.seen&&!r.over)return;
@@ -698,7 +712,7 @@ function render(){
   b.className='paper'+(see?' open':'')+(see&&!op?' left':'')+(veil===1&&i===cur?' gone':'')+(op&&r.named.some(n=>Math.abs(n-r.nums[i])<=reach())?' hit':'');
   b.firstChild.textContent=see?r.nums[i]:'';b.lastChild.textContent=tag;b.lastChild.hidden=!tag;b.lastChild.className=see&&r.gifts[i]==='grumpy'?'bad':'';
   b.disabled=see||!can;b.setAttribute('aria-label',(see?'Papelito '+(i+1)+': '+r.nums[i]+(op?'':', sin abrir'):'Abrir papelito '+(i+1))+(tag?', '+tag:''))});
- $('tryT').textContent='Intento '+(r.tries+(naming?1:0));
+ $('tryT').textContent='Intento '+(r.tries+(naming?1:0));if(r.owe)$('tryT').append(h('small','','Cuenta: $'+r.owe.toLocaleString('es-MX')));
  drawJar();
  $('paws').replaceChildren(pawIcon(),r.paws-(veil?r.got:0)+' de '+set.goal);
  const won=!naming&&!veil&&r.got>0;$('card').hidden=!won;
@@ -1163,7 +1177,7 @@ let C={id:'',ut:'',sig:'',prog:'',at:0,sent:[]},cT=0,sending=false,held=false,ga
 const keepC=()=>{try{localStorage.setItem(NUBE,JSON.stringify(C))}catch(e){}};
 const sigOf=()=>sum(JSON.stringify([set,r,mute]));
 /* real progress or new rules, not just numbers picked on the board */
-const progOf=(t,x)=>sum(JSON.stringify([t,x.tries,x.paws,x.bears,x.saved,x.past+x.paid,x.over,x.chosen,x.honey]));
+const progOf=(t,x)=>sum(JSON.stringify([t,x.tries,x.paws,x.bears,x.saved,x.past+x.paid,x.over,x.chosen,x.honey,x.owe]));
 const played=()=>!!(r.tries||r.paws||r.bears||r.past||r.saved);
 const doc=(q='')=>CLOUD.base+'/projects/'+CLOUD.project+'/databases/(default)/documents/juegos/'+C.id+'?key='+CLOUD.key+q;
 const random=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';return Array.from({length:n},()=>a[rand(a.length)]).join('')};
@@ -1235,14 +1249,58 @@ async function cloudStart(){
  sheet('No pude abrir tu juego','Revisa tu internet y prueba otra vez.',[act('main','Intentar otra vez',()=>location.reload())])}
 $('dSave').addEventListener('cancel',e=>{if(gate||held)e.preventDefault()});
 addEventListener('online',()=>pull());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else if(!gate&&!veil&&!party&&!document.querySelector('dialog[open]'))pull()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else if(!gate&&!veil&&!party&&!document.querySelector('dialog[open]:not(#dLock)'))pull()});
 addEventListener('hashchange',()=>{if(/^#j=/.test(location.hash)&&location.hash!=='#j='+C.id)location.reload()});
+/* ---------- the lock: a PIN opens the game, so whoever collects is there; the account adds up what is still to be paid ---------- */
+const LK=KEY+'-candado',IDLE=6e5;
+let L={until:0,bad:0,wait:0},typedPin='',onPin=null,waitT=0;
+try{L={...L,...JSON.parse(localStorage.getItem(LK))}}catch(e){}
+const keepL=()=>{try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){}};
+const account=()=>r.owe?'Por pagar: '+pesos(r.owe)+' por '+plural(r.oweN,'intento','intentos')+'.':'No hay nada por pagar.';
+/* open for ten minutes after the last touch */
+const shutNow=()=>!!set.pin&&!(L.until>Date.now()&&L.until<=Date.now()+IDLE);
+const openIt=()=>{L.until=Date.now()+IDLE;keepL()},shutIt=()=>{L.until=0;keepL()};
+addEventListener('pointerdown',()=>{if(set.pin&&!shutNow()&&L.until<Date.now()+IDLE-5e3)openIt()},{capture:true,passive:true});
+let resume=()=>{if(r.due&&!r.over)showGift(r.due,()=>{render();if(r.over){confetti();bear()}},'Seguir')};
+/* never in the middle of a reveal or a minigame */
+function guard(){if(!shutNow()||veil||party||document.querySelector('dialog[open]'))return;lockScreen()}
+function lockScreen(note=''){
+ ask('Juego cerrado',note||'Para jugar, tu pareja pone su PIN.',p=>right(p,()=>{openIt();$('dLock').close();sfx.good();const f=resume;resume=null;if(f)f()}),
+  r.owe?[act('quiet','Marcar como pagado',()=>ask('Marcar como pagado','Tu pareja confirma con su PIN.',p=>right(p,()=>{r.owe=r.oweN=0;done();lockScreen('¡Cuenta pagada! Para jugar, tu pareja pone su PIN.')}),[act('quiet','Cancelar',()=>lockScreen())]))]:[],account())}
+/* five wrong PINs mean a short wait, also after reloading */
+function right(p,ok){
+ if(p===set.pin){L.bad=0;keepL();return ok()}
+ L.bad++;if(L.bad%5===0)L.wait=Date.now()+3e4;keepL();nope('Ese PIN no es. Prueba otra vez.');waiting()}
+function nope(t){typedPin='';dots();$('lP').textContent=t;$('dots').classList.remove('no');void $('dots').offsetWidth;$('dots').classList.add('no');sfx.bad()}
+function waiting(){clearTimeout(waitT);const ms=Math.min(3e4,L.wait-Date.now()),w=ms>0;[...$('keys').children].forEach(b=>b.disabled=w);
+ if(w){$('lP').textContent='Demasiados intentos. Espera 30 segundos.';waitT=setTimeout(()=>{waiting();$('lP').textContent='Ya puedes probar otra vez.'},ms+50)}}
+function dots(){$('dots').replaceChildren(...[0,1,2,3].map(i=>h('i',i<typedPin.length?'on':'')));$('dots').setAttribute('aria-label',typedPin.length+' de 4 números')}
+function key(k){if(L.wait>Date.now())return;
+ if(k==='<')typedPin=typedPin.slice(0,-1);else if(typedPin.length<4)typedPin+=k;dots();
+ if(typedPin.length===4){const p=typedPin,f=onPin;setTimeout(()=>{if(typedPin===p&&onPin===f&&$('dLock').open){typedPin='';dots();f(p)}},160)}}
+function ask(title,text,f,btns,sub=''){typedPin='';onPin=f;$('lI').src=paint(r.kind,'sleep').toDataURL();$('lH').textContent=title;$('lP').textContent=text;$('lA').textContent=sub;$('lA').hidden=!sub;$('lB').replaceChildren(...btns);$('dots').classList.remove('no');dots();waiting();if(!$('dLock').open)$('dLock').showModal()}
+const leave=()=>act('quiet','Cancelar',()=>$('dLock').close());
+for(const k of['1','2','3','4','5','6','7','8','9','','0','<']){if(!k){$('keys').append(h('span'));continue}const b=act('quiet',k==='<'?'⌫':k,()=>key(k));if(k==='<')b.setAttribute('aria-label','Borrar');$('keys').append(b)}
+$('dLock').addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('<')});
+$('dLock').addEventListener('cancel',e=>{if(shutNow())e.preventDefault()});
+document.addEventListener('close',()=>setTimeout(guard),true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)guard()});
+setInterval(guard,15e3);
+function lockText(){
+ $('oT').textContent=account();$('oB').hidden=!r.owe;$('oB').textContent='Marcar como pagado';
+ $('kT').textContent=set.pin?'El juego pide tu PIN para jugar y para entrar a Reglas. Se cierra al terminar por hoy o tras 10 minutos sin usarse.':'Con un PIN, solo se puede jugar cuando estás presente. Usa uno que no ocupes en otro lado.';
+ $('kB').textContent=set.pin?'Cambiar PIN':'Poner PIN';$('kX').hidden=!set.pin}
+$('oB').onclick=()=>{if($('oB').textContent==='Marcar como pagado'){$('oB').textContent='¿Ya pagó todo? Toca otra vez';return}r.owe=r.oweN=0;done();lockText()};
+$('kB').onclick=()=>{const first=(t='Son 4 números. Que no lo vea tu pareja.')=>ask('Elige un PIN',t,p=>ask('Repite tu PIN','Para estar seguros.',q=>{
+  if(p!==q){first();return nope('No coinciden. Elige tu PIN otra vez.')}
+  set.pin=p;L.bad=L.wait=0;openIt();done();$('dLock').close();lockText()},[leave()]),[leave()]);first()};
+$('kX').onclick=()=>{set.pin='';done();lockText()};
 /* ---------- rules ---------- */
 for(const[id,o]of[['fMinis',MINIS],['fGifts',GIFTS]])for(const k in o){const l=h('label'),i=h('input');i.type='checkbox';i.value=k;i.id=id+'-'+k;l.append(i,o[k]);
  {const d=h('div','row'),b=act('quiet','Probar',()=>{if(id==='fGifts')return showGift(k,null,'Cerrar',true);trial=k;openMini()});b.type='button';b.setAttribute('aria-label','Probar '+o[k].toLowerCase());d.append(l,b);$(id).append(d)}}
 const ticked=id=>[...$(id).querySelectorAll('input:checked')].map(i=>i.value);
 function typed(){const max=num($('fMax').value,10,100,50),pr=Number($('fPrice').value);
- return{v:12,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):10,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),big:$('fBig').value.trim().slice(0,40),bigAt:num($('fBigAt').value,1,6,2),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
+ return{v:13,pin:set.pin,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):10,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),big:$('fBig').value.trim().slice(0,40),bigAt:num($('fBigAt').value,1,6,2),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
 /* play many quick tries, always naming well-spaced numbers: how often she earns paws, and how many a try is worth */
 function odds(t,total){
  const R=n=>Math.floor(Math.random()*n),u=unitOf(t.base),bag=usable(t);let paws=0,hits=0,n=cap(t.base,t.max),extra=0,lo=0,size=t.max,miss=0,ez=false,free=false,paid=0;
@@ -1262,17 +1320,19 @@ function odds(t,total){
  return{win:hits/total,tries:t.goal/(paws/total),paid:paid/total}}
 function chance(){const t=typed(),o=odds(t,100000),n=Math.max(1,Math.round(o.tries));
  $('chance').textContent='Gana huellitas en cerca del '+Math.round(o.win*100)+'% de los intentos, y un oso cada '+plural(n,'intento','intentos')+' más o menos. Para entonces ya pagó unos '+pesos(Math.round(n*o.paid*t.price))+' y el oso te cuesta '+t.bear+'.'}
-const openRules=()=>{if(veil||party)return;$('fPrice').value=set.price;$('fBear').value=set.bear;$('fBase').value=set.base;$('fEvery').value=set.every;$('paidT').textContent='Para este oso lleva '+pesos(r.paid)+' en '+plural(r.tries,'intento','intentos')+'. En total: '+pesos(Math.round((r.past+r.paid)*100)/100)+' y '+plural(r.bears+(r.over?1:0),'oso','osos')+'.'+(r.saved?' Tiene '+plural(r.saved,'oso guardado','osos guardados')+' para el premio grande.':'');$('fGoal').value=set.goal;$('fPaws').value=r.over?Math.max(0,r.paws-set.goal):r.paws;$('fHit').value=set.hit;$('fNear').value=set.near;$('fMax').value=set.max;$('fSur').value=set.surprises;$('fCoup').value=set.coupons.join('\n');$('fBig').value=set.big;$('fBigAt').value=set.bigAt;
+const openRules=()=>{if(veil||party)return;if(!set.pin)return showRules();ask('Reglas','Pon tu PIN para entrar.',p=>right(p,()=>{$('dLock').close();showRules()}),[leave()])};
+const showRules=()=>{lockText();$('fPrice').value=set.price;$('fBear').value=set.bear;$('fBase').value=set.base;$('fEvery').value=set.every;$('paidT').textContent='Para este oso lleva '+pesos(r.paid)+' en '+plural(r.tries,'intento','intentos')+'. En total: '+pesos(Math.round((r.past+r.paid)*100)/100)+' y '+plural(r.bears+(r.over?1:0),'oso','osos')+'.'+(r.saved?' Tiene '+plural(r.saved,'oso guardado','osos guardados')+' para el premio grande.':'');$('fGoal').value=set.goal;$('fPaws').value=r.over?Math.max(0,r.paws-set.goal):r.paws;$('fHit').value=set.hit;$('fNear').value=set.near;$('fMax').value=set.max;$('fSur').value=set.surprises;$('fCoup').value=set.coupons.join('\n');$('fBig').value=set.big;$('fBigAt').value=set.bigAt;
  for(const[id,on]of[['fMinis',set.minis],['fGifts',set.gifts]])$(id).querySelectorAll('input').forEach(i=>i.checked=on.includes(i.value));
  chance();bkText();cText();$('dRules').showModal();$('dRules').scrollTop=0};
 $('rulesF').onchange=chance;
 $('rulesF').onsubmit=e=>{e.preventDefault();
- const keep=r.over?after():{past:r.past,bears:r.bears,tries:r.tries,paid:r.paid};
+ const keep=r.over?after():{past:r.past,bears:r.bears,owe:r.owe,oweN:r.oweN,tries:r.tries,paid:r.paid};
  set=typed();r={...deal(),...keep,honey:Math.min(r.honey,set.every),...(r.over?{}:{kind:r.kind}),paws:Math.min(num($('fPaws').value,0,50,0),set.goal-1)};fresh=-1;$('dRules').close();done()};
 if(!r)r=deal();
 render();
+guard();
 cloudStart();
-if(r.due&&!r.over)showGift(r.due,()=>{render();if(r.over){confetti();bear()}},'Seguir');
+if(!shutNow()){const f=resume;resume=null;f()}
 }
 </script>
 </body>
