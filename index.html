@@ -257,7 +257,7 @@ legend{font-size:14px;font-weight:800;padding:0 6px}
 fieldset .row{display:flex;align-items:center;gap:10px}fieldset .row label{flex:1}fieldset .row button{flex:none;min-height:40px;padding:0 14px;font-size:15px}
 fieldset label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;font-weight:600}
 input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--blue)}
-.bk{display:grid;gap:8px;padding-bottom:12px}.bk p{margin:0}
+.bk[hidden]{display:none}.bk{display:grid;gap:8px;padding-bottom:12px}.bk p{margin:0}
 #sT{min-height:104px;font-size:16px;margin-top:12px;word-break:break-all;-webkit-user-select:text;user-select:text}#sT[hidden]{display:none}
 textarea{display:block;width:100%;min-height:118px;font-size:16px;line-height:1.4;border:2px solid #8a99c8;border-radius:12px;padding:8px 10px;background:#fff;margin-top:4px}
 #tryT{min-width:0;flex:1}#paws{flex:none;font-weight:800;padding:5px 11px;border-radius:99px;background:#e6eaf6;color:var(--ink)}
@@ -371,6 +371,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
  <label>Osos guardados para ganarlo<input id="fBigAt" type="number" inputmode="numeric" min="1" max="6" required></label>
  <label>Cupones <small>(uno por línea)</small><textarea id="fCoup"></textarea></label>
  <p class="note" id="chance" aria-live="polite"></p><p class="note" id="paidT"></p>
+ <fieldset class="bk" id="cF" hidden><legend>Guardado automático</legend><p class="note" id="cT"></p><button class="quiet" type="button" id="cB"></button></fieldset>
  <fieldset class="bk"><legend>Respaldo</legend><p class="note" id="bkT"></p><button class="quiet" type="button" id="bkSave">Guardar respaldo</button><button class="quiet" type="button" id="bkLoad">Recuperar respaldo</button></fieldset></div>
  <div class="stackb"><button class="main">Guardar</button><button class="quiet" type="button" data-close>Volver al juego</button></div></form></dialog>
 <dialog id="dSave"><h2 id="sH"></h2><p id="sP" aria-live="polite"></p><textarea id="sT" aria-label="Código de respaldo" spellcheck="false" autocomplete="off" autocapitalize="off" hidden></textarea><div class="stackb" id="sB"></div></dialog>
@@ -460,7 +461,7 @@ try{const v=JSON.parse(localStorage.getItem(KEY)),o=v&&v.set;
  if(v&&v.r&&v.r.v===3&&Object.hasOwn(KINDS,v.r.kind)){r={past:0,bears:0,honey:0,album:v.r.over?[v.r.kind]:[],saved:0,chosen:'',...v.r};mute=!!v.mute;if(r.mini&&!Object.hasOwn(MINIS,r.mini))r.mini='tele';r.gifts=r.gifts.map(g=>Object.hasOwn(GIFTS,g)?g:'');
   if(r.locked&&!r.seen&&!r.again&&!r.over){r.locked=false;r.tries=Math.max(0,r.tries-1);r.paid=Math.max(0,Math.round((r.paid-set.price)*100)/100)}
   if(!r.seen&&!r.over&&!r.locked&&!r.again)fit()}}catch(e){}
-function done(){try{localStorage.setItem(KEY,JSON.stringify({set,r,mute}))}catch(e){}render()}
+function done(){try{localStorage.setItem(KEY,JSON.stringify({set,r,mute}))}catch(e){}cloudSoon();render()}
 /* ---------- sounds ---------- */
 let ac=null,out=null,hush=null;
 function unlock(){
@@ -595,7 +596,7 @@ $('fin').onclick=()=>{
  done();
  const p=r.paws,keep='Ya llevas '+p+' de '+set.goal+' huellitas. '+(p===1?'Te la guardo.':'Te las guardo.');
  prize(img,'¡Hasta la próxima!',(won?(how==='saved'?'Tu osito queda guardado.':how==='big'?'¡Disfruta tu premio grande!':'¡Disfruta tu oso!')+(p?' '+keep:''):p?keep:'Aquí te espero para juntar tus huellitas.')+(r.mini?' Y te debo un minijuego.':''),'Seguir jugando');
- $('winK').hidden=!(r.paws||r.bears||r.saved)||readBk().mark===mark()};
+ $('winK').hidden=!(r.paws||r.bears||r.saved)||readBk().mark===mark()||!!C.id};
 $('go').onclick=()=>{
  if(veil||party||!r.seen&&!r.over)return;
  fresh=-1;
@@ -1129,8 +1130,9 @@ function decode(text){
  const d=m[3].replace(/\s/g,'').slice(0,+m[1]);if(d.length<+m[1]||sum(d)!==m[2])return'El código está incompleto. Copia otra vez el mensaje completo.';
  try{const v=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g,'+').replace(/\./g,'/')),c=>c.charCodeAt(0)))),x=v.r;
   if(v.set.v>DEF.v)return'Este respaldo es de una versión más nueva. Recarga la página y prueba otra vez.';
-  if(x.v===3&&Object.hasOwn(KINDS,x.kind)&&x.nums.length===PAPERS&&[x.gifts,x.opened,x.named,x.album].every(Array.isArray)&&[x.paws,x.bears,x.tries,x.paid,x.past].every(Number.isFinite))return v}catch(e){}
+  if(sane(v))return v}catch(e){}
  return'No pude leer este respaldo.'}
+const sane=v=>{const x=v.r;return x.v===3&&Object.hasOwn(KINDS,x.kind)&&x.nums.length===PAPERS&&[x.gifts,x.opened,x.named,x.album].every(Array.isArray)&&[x.paws,x.bears,x.tries,x.paid,x.past].every(Number.isFinite)};
 function sheet(title,text,btns,field=null){$('sH').textContent=title;$('sP').textContent=text;$('sT').hidden=field===null;$('sT').value=field||'';$('sT').readOnly=!!field;$('sB').replaceChildren(...btns);if(!$('dSave').open)$('dSave').showModal()}
 const shut=(t='Volver al juego')=>act('quiet',t,()=>$('dSave').close());
 function backup(title,no){
@@ -1150,6 +1152,88 @@ function bkText(){const b=readBk();$('bkT').textContent=!b.at?'Todavía no hay n
 $('bkSave').onclick=()=>backup('Guardar respaldo');$('winK').onclick=()=>backup('Guardar respaldo');$('bkLoad').onclick=restore;
 /* ask the browser not to clear the game on its own; Firefox would show a prompt, so not there */
 if(!/Firefox/.test(navigator.userAgent))try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
+/* ---------- cloud: the game saves itself in Firestore, under the random key in the private link ---------- */
+const CLOUD={base:'https://firestore.googleapis.com/v1',project:'',key:''},NUBE=KEY+'-nube';
+const cloudOk=!!CLOUD.project&&/(^|\.)github\.io$|^127\.0\.0\.1$/.test(location.hostname);
+/* id: the key. ut: when the cloud copy we know was written. sig, prog: what we had then. sent: our latest writes, to recognise one whose answer got lost */
+let C={id:'',ut:'',sig:'',prog:'',at:0,sent:[]},cT=0,sending=false,held=false,gate=false;
+const keepC=()=>{try{localStorage.setItem(NUBE,JSON.stringify(C))}catch(e){}};
+const sigOf=()=>sum(JSON.stringify([set,r,mute]));
+/* real progress or new rules, not just numbers picked on the board */
+const progOf=(t,x)=>sum(JSON.stringify([t,x.tries,x.paws,x.bears,x.saved,x.past+x.paid,x.over,x.chosen,x.honey]));
+const played=()=>!!(r.tries||r.paws||r.bears||r.past||r.saved);
+const doc=(q='')=>CLOUD.base+'/projects/'+CLOUD.project+'/databases/(default)/documents/juegos/'+C.id+'?key='+CLOUD.key+q;
+const random=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';return Array.from({length:n},()=>a[rand(a.length)]).join('')};
+function cloudSoon(){if(!C.id||!cloudOk)return;clearTimeout(cT);cT=setTimeout(push,1200)}
+const synced=ut=>{C.ut=ut;C.at=Date.now();keepC();cText()};
+/* saves only on top of the copy we know; if someone saved in between, look first */
+async function push(){
+ clearTimeout(cT);if(!C.id||!cloudOk||sending||held||gate)return false;
+ const sig=sigOf(),prog=progOf(set,r);if(C.ut&&sig===C.sig)return true;
+ const w=random(8);sending=true;C.sent=[...C.sent,{w,sig,prog}].slice(-5);keepC();
+ let ok=false,look=false;
+ try{
+  const a=await fetch(doc(C.ut?'&currentDocument.updateTime='+encodeURIComponent(C.ut):'&currentDocument.exists=false'),{method:'PATCH',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{d:{stringValue:JSON.stringify({w,at:Date.now(),set,r,mute})}}})});
+  if(a.ok){const j=await a.json();C.sig=sig;C.prog=prog;synced(j.updateTime);ok=true}
+  else look=[400,404,409,412].includes(a.status)}catch(e){}
+ sending=false;
+ if(look)return pull();
+ if(ok&&sigOf()!==C.sig)cloudSoon();
+ cText();return ok}
+async function pull(fresh=false){
+ if(!C.id||!cloudOk||sending||held)return false;
+ let a,j;try{a=await fetch(doc(),{cache:'no-store'});j=await a.json()}catch(e){return false}
+ if(a.status===404){
+  /* a link to a game that isn't there is a broken link, not a new game */
+  if(fresh)return'missing';C.ut='';gate=false;keepC();return push()}
+ if(!a.ok)return false;
+ let v;try{v=JSON.parse(j.fields.d.stringValue);if(!sane(v))return false}catch(e){return false}
+ const mine=C.sent.find(x=>x.w===v.w);
+ if(j.updateTime===C.ut||mine){if(mine&&j.updateTime!==C.ut){C.sig=mine.sig;C.prog=mine.prog}synced(j.updateTime);return sigOf()===C.sig||push()}
+ /* never drop to an older page than the one that saved it */
+ if(v.set.v>DEF.v){held=true;sheet('Hay una versión nueva','Recarga la página para seguir con tu juego.',[act('main','Recargar',()=>location.reload())]);return true}
+ if(!(C.ut?progOf(set,r)!==C.prog:played()))return adopt(v,j.updateTime);
+ held=true;
+ sheet('Hay dos avances distintos','En la nube: '+progress(v.r,v.set.goal)+', del '+day(v.at)+'. En este teléfono: '+progress(r,set.goal)+'. ¿Con cuál seguimos?',[
+  act('main','Con el de la nube',()=>adopt(v,j.updateTime)),act('quiet','Con el de este teléfono',()=>{held=gate=false;C.ut=j.updateTime;C.sig='';$('dSave').close();push()})]);
+ return true}
+/* the cloud copy becomes the game here; reloading also updates it if it came from an older version */
+function adopt(v,ut){
+ const t=JSON.stringify({set:v.set,r:v.r,mute:v.mute});held=true;C.ut=ut;C.at=Date.now();C.sig=sum(JSON.stringify([v.set,v.r,v.mute]));C.prog=progOf(v.set,v.r);
+ try{localStorage.setItem(KEY,t);localStorage.setItem(NUBE,JSON.stringify(C));if(localStorage.getItem(KEY)===t){location.reload();return true}}catch(e){}
+ sheet('No pude abrir tu juego','Este navegador no deja guardar datos. Prueba fuera del modo privado.',[]);return true}
+const when=t=>new Date(t).toLocaleString('es-MX',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+function cText(){$('cF').hidden=!cloudOk;$('cB').textContent=C.id?'Ver mi enlace privado':'Activar guardado automático';
+ $('cT').textContent=!C.id?'El juego se guarda solo en internet después de cada intento.':C.ut&&sigOf()===C.sig?'Todo guardado. Última vez: '+when(C.at).replace(/\.$/,'')+'.':'Falta guardar lo último. Se guarda solo en cuanto haya internet.'}
+function linkSheet(title){
+ const url=location.origin+location.pathname+'#j='+C.id,can=!!navigator.share&&matchMedia('(pointer:coarse)').matches,done=t=>$('sP').textContent=t;
+ const copy=async()=>{try{await navigator.clipboard.writeText(url);done('¡Enlace copiado! Guárdalo en un chat contigo.')}catch(e){sheet(title,'Copia este enlace y guárdalo.',[shut()],url);$('sT').focus();$('sT').select()}};
+ const send=async()=>{try{await navigator.share({url});done('¡Listo! Guárdalo donde lo encuentres fácil.')}catch(e){if(e.name!=='AbortError')copy()}};
+ sheet(title,'Agrega esta página a tu pantalla de inicio y guarda tu enlace privado: con él recuperas el juego en cualquier teléfono. Quien lo tenga puede cambiar tu juego, así que no lo compartas.',[...(can?[act('main','Enviarme el enlace',send)]:[]),act(can?'quiet':'main','Copiar enlace',copy),shut()])}
+const pin=()=>history.replaceState(null,'','#j='+C.id);
+$('cB').onclick=async()=>{
+ if(C.id)return linkSheet('Tu enlace privado');
+ $('cB').disabled=true;$('cT').textContent='Guardando…';C={id:random(32),ut:'',sig:'',prog:'',at:0,sent:[]};
+ const ok=await push();$('cB').disabled=false;
+ if(ok!==true||!C.ut){C.id='';try{localStorage.removeItem(NUBE)}catch(e){}cText();$('cT').textContent='No se pudo conectar. Revisa tu internet y prueba otra vez.';return}
+ pin();cText();linkSheet('¡El juego ya se guarda solo!')};
+async function cloudStart(){
+ if(!cloudOk)return;
+ try{C={...C,...JSON.parse(localStorage.getItem(NUBE))}}catch(e){}
+ const m=/^#j=([A-Za-z0-9]{24,64})$/.exec(location.hash),old=C;
+ if(m&&m[1]!==C.id)C={id:m[1],ut:'',sig:'',prog:'',at:0,sent:[]};
+ if(!C.id)return;
+ if(C.ut){pin();return pull()}
+ /* first time with this link: nobody plays until the game arrives */
+ gate=true;sheet('Abriendo tu juego…','Un momentito.',[]);
+ const got=await pull(true);if(got===true)return;
+ const back=()=>{gate=false;C=old.id!==C.id?old:{id:'',ut:'',sig:'',prog:'',at:0,sent:[]};history.replaceState(null,'',C.id?'#j='+C.id:location.pathname);$('dSave').close()};
+ if(got==='missing')return sheet('No encontré ese juego','Revisa que el enlace esté completo.',[act('main','Seguir sin el enlace',back)]);
+ sheet('No pude abrir tu juego','Revisa tu internet y prueba otra vez.',[act('main','Intentar otra vez',()=>location.reload())])}
+$('dSave').addEventListener('cancel',e=>{if(gate||held)e.preventDefault()});
+addEventListener('online',()=>pull());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else if(!gate&&!veil&&!party&&!document.querySelector('dialog[open]'))pull()});
+addEventListener('hashchange',()=>{if(/^#j=/.test(location.hash)&&location.hash!=='#j='+C.id)location.reload()});
 /* ---------- rules ---------- */
 for(const[id,o]of[['fMinis',MINIS],['fGifts',GIFTS]])for(const k in o){const l=h('label'),i=h('input');i.type='checkbox';i.value=k;i.id=id+'-'+k;l.append(i,o[k]);
  {const d=h('div','row'),b=act('quiet','Probar',()=>{if(id==='fGifts')return showGift(k,null,'Cerrar',true);trial=k;openMini()});b.type='button';b.setAttribute('aria-label','Probar '+o[k].toLowerCase());d.append(l,b);$(id).append(d)}}
@@ -1177,13 +1261,14 @@ function chance(){const t=typed(),o=odds(t,100000),n=Math.max(1,Math.round(o.tri
  $('chance').textContent='Gana huellitas en cerca del '+Math.round(o.win*100)+'% de los intentos, y un oso cada '+plural(n,'intento','intentos')+' más o menos. Para entonces ya pagó unos '+pesos(Math.round(n*o.paid*t.price))+' y el oso te cuesta '+t.bear+'.'}
 const openRules=()=>{if(veil||party)return;$('fPrice').value=set.price;$('fBear').value=set.bear;$('fBase').value=set.base;$('fEvery').value=set.every;$('paidT').textContent='Para este oso lleva '+pesos(r.paid)+' en '+plural(r.tries,'intento','intentos')+'. En total: '+pesos(Math.round((r.past+r.paid)*100)/100)+' y '+plural(r.bears+(r.over?1:0),'oso','osos')+'.'+(r.saved?' Tiene '+plural(r.saved,'oso guardado','osos guardados')+' para el premio grande.':'');$('fGoal').value=set.goal;$('fPaws').value=r.over?Math.max(0,r.paws-set.goal):r.paws;$('fHit').value=set.hit;$('fNear').value=set.near;$('fMax').value=set.max;$('fSur').value=set.surprises;$('fCoup').value=set.coupons.join('\n');$('fBig').value=set.big;$('fBigAt').value=set.bigAt;
  for(const[id,on]of[['fMinis',set.minis],['fGifts',set.gifts]])$(id).querySelectorAll('input').forEach(i=>i.checked=on.includes(i.value));
- chance();bkText();$('dRules').showModal();$('dRules').scrollTop=0};
+ chance();bkText();cText();$('dRules').showModal();$('dRules').scrollTop=0};
 $('rulesF').onchange=chance;
 $('rulesF').onsubmit=e=>{e.preventDefault();
  const keep=r.over?after():{past:r.past,bears:r.bears,tries:r.tries,paid:r.paid};
  set=typed();r={...deal(),...keep,honey:Math.min(r.honey,set.every),...(r.over?{}:{kind:r.kind}),paws:Math.min(num($('fPaws').value,0,50,0),set.goal-1)};fresh=-1;$('dRules').close();done()};
 if(!r)r=deal();
 render();
+cloudStart();
 if(r.due&&!r.over)showGift(r.due,()=>{render();if(r.over){confetti();bear()}},'Seguir');
 }
 </script>

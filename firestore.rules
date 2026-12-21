@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per game. Its name is a long random key that only the private link has,
+    // so games can be opened by key but never listed, searched or deleted.
+    match /juegos/{id} {
+      allow get: if id.matches('^[A-Za-z0-9]{24,64}$');
+      allow create, update: if id.matches('^[A-Za-z0-9]{24,64}$')
+        && request.resource.data.keys().hasOnly(['d'])
+        && request.resource.data.d is string
+        && request.resource.data.d.size() < 20000;
+    }
+  }
+}
