@@ -346,7 +346,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 /* the PIN screen and the running account */
 #tryT small{display:block;font-size:13px;line-height:1.1;font-weight:700;color:var(--soft)}
 #dLock img{width:84px;height:84px}
-#lA{margin-top:8px;font-weight:800}
+#lA,#winA{margin-top:8px;font-weight:800}
 #dots{display:flex;justify-content:center;gap:14px;margin:14px 0}
 #dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}#dots i.on{background:var(--ink)}
 #dots.no{animation:nope .35s}@keyframes nope{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -356,14 +356,14 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v11.0</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v11.1</small></div><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
  <div class="pad"><div class="try"><span id="tryT"></span><div id="jar" role="img"></div><b id="paws"></b></div><div class="grid" id="grid" role="group" aria-label="Tus números"></div><div class="named" id="named"></div><div id="card" aria-hidden="true"></div></div>
  <div class="act"><button class="main" id="go"></button><div class="alts"><button class="quiet" id="pick">Elige por mí</button><button class="quiet" id="fin" hidden>Terminar por hoy</button></div></div>
 </div></main>
-<dialog id="dWin"><img id="winImg" alt=""><h2 id="winH"></h2><p id="winP"></p><div class="stackb"><button class="main" id="winB" data-close>¡Yupi!</button><button class="quiet" id="winS" hidden></button><button class="quiet" id="winK" hidden>Guardar respaldo</button></div></dialog>
+<dialog id="dWin"><img id="winImg" alt=""><h2 id="winH"></h2><p id="winP"></p><p id="winA" hidden></p><div class="stackb"><button class="main" id="winB" data-close>¡Yupi!</button><button class="quiet" id="winS" hidden></button><button class="quiet" id="winK" hidden>Guardar respaldo</button></div></dialog>
 <dialog id="dAlbum"><h2>Álbum de ositos</h2><p id="aP"></p><ul id="aList"></ul><div id="aBig"></div><div class="stackb"><button class="main" data-close>Volver al juego</button></div></dialog>
 <dialog id="dGift"><p class="tag" id="gTag"></p><div id="gArt"></div><div id="gPick"></div><h2 id="gH"></h2><p id="gP"></p><div class="stackb"><button class="main" id="gB" data-close>Ver el número</button><button class="quiet" id="gNo" data-close>Mejor no</button></div></dialog>
 <dialog id="dMini"><h2 id="mH"></h2><p id="mP" aria-live="polite"></p><div id="stage"></div><div class="stackb" id="mBtns"></div></dialog>
@@ -611,8 +611,9 @@ $('fin').onclick=()=>{
  if(won)newBear();else if(!r.mini)nextTry(r.base);
  done();
  const p=r.paws,keep='Ya llevas '+p+' de '+set.goal+' huellitas. '+(p===1?'Te la guardo.':'Te las guardo.');
- prize(img,'¡Hasta la próxima!',(won?(how==='saved'?'Tu osito queda guardado.':how==='big'?'¡Disfruta tu premio grande!':'¡Disfruta tu oso!')+(p?' '+keep:''):p?keep:'Aquí te espero para juntar tus huellitas.')+(r.mini?' Y te debo un minijuego.':'')+(r.owe?' '+account():''),set.pin?'Listo':'Seguir jugando');
+ prize(img,'¡Hasta la próxima!',(won?(how==='saved'?'Tu osito queda guardado.':how==='big'?'¡Disfruta tu premio grande!':'¡Disfruta tu oso!')+(p?' '+keep:''):p?keep:'Aquí te espero para juntar tus huellitas.')+(r.mini?' Y te debo un minijuego.':''),set.pin?'Listo':'Seguir jugando');
  shutIt();
+ if(r.owe){bill=true;$('winA').textContent='La cuenta es de '+pesos(r.owe)+' por '+plural(r.oweN,'intento','intentos')+'. ¿Ya está pagada?';$('winA').hidden=false;$('winB').textContent='Ya está pagada';$('winS').textContent='Queda pendiente';$('winS').hidden=false}
  $('winK').hidden=!(r.paws||r.bears||r.saved)||readBk().mark===mark()||!!C.id};
 $('go').onclick=()=>{
  if(veil||party||!r.seen&&!r.over)return;
@@ -727,8 +728,8 @@ function render(){
  $('pick').hidden=!naming||!left;$('fin').hidden=naming||can||veil>0}
 const bigOn=()=>!!set.big&&set.bigAt>0;
 const undecided=()=>!!r.over&&bigOn()&&!r.chosen;
-let asking=false;
-function prize(src,title,text,btn,save=''){$('winK').hidden=true;$('winS').hidden=!save;$('winS').textContent=save;asking=!!save;$('winImg').src=src;$('winH').textContent=title;$('winP').textContent=text;$('winB').textContent=btn;if(!$('dWin').open)$('dWin').showModal()}
+let asking=false,bill=false;
+function prize(src,title,text,btn,save=''){bill=false;$('winA').hidden=true;$('winK').hidden=true;$('winS').hidden=!save;$('winS').textContent=save;asking=!!save;$('winImg').src=src;$('winH').textContent=title;$('winP').textContent=text;$('winB').textContent=btn;if(!$('dWin').open)$('dWin').showModal()}
 function confetti(host=document.body){sfx.yay();const cols=['#df2f2a','#ffcb3d','#2c5fc9','#fff'];
  for(let i=0;i<40;i++){const b=h('i','bit');b.style.cssText='left:'+rand(100)+'vw;background:'+cols[i%4]+';animation-delay:'+i*25+'ms';host.append(b);setTimeout(()=>b.remove(),3600)}}
 let newest='';
@@ -739,8 +740,9 @@ function claim(){
  newest=k;
  prize(urls[k],'¡Ganaste a '+KINDS[k].name+'!',(!pick?'Te deben un oso de verdad.':left>0?'Llévate un oso de verdad, o guárdalo: con '+plural(set.bigAt,'guardado','guardados')+' ganas el premio grande: '+set.big+'.':'Llévate un oso de verdad, o guárdalo y gana ya el premio grande: '+set.big+'.')+extra,
   pick?'Quiero mi osito':'¡Yupi!',!pick?'':left>0?'Guardarlo ('+(r.saved+1)+' de '+set.bigAt+')':'¡Quiero el premio grande!')}
-$('winB').addEventListener('click',()=>{if(!asking)return;asking=false;r.chosen='home';done()});
+$('winB').addEventListener('click',()=>{if(bill){bill=false;return settleBill()}if(!asking)return;asking=false;r.chosen='home';done()});
 $('winS').onclick=()=>{
+ if(bill){bill=false;$('dWin').close();if(!set.pin)toast('Quedan pendientes '+pesos(r.owe)+'.');return}
  if(!asking)return;asking=false;r.saved++;r.chosen='saved';
  if(r.saved<set.bigAt){done();return $('dWin').close()}
  r.saved-=set.bigAt;r.chosen='big';done();sfx.win();confetti($('dWin'));
@@ -1266,7 +1268,11 @@ let resume=()=>{if(r.due&&!r.over)showGift(r.due,()=>{render();if(r.over){confet
 function guard(){if(!shutNow()||veil||party||document.querySelector('dialog[open]'))return;lockScreen()}
 function lockScreen(note=''){
  ask('Juego cerrado',note||'Para jugar, tu pareja pone su PIN.',p=>right(p,()=>{openIt();$('dLock').close();sfx.good();const f=resume;resume=null;if(f)f()}),
-  r.owe?[act('quiet','Marcar como pagado',()=>ask('Marcar como pagado','Tu pareja confirma con su PIN.',p=>right(p,()=>{r.owe=r.oweN=0;done();lockScreen('¡Cuenta pagada! Para jugar, tu pareja pone su PIN.')}),[act('quiet','Cancelar',()=>lockScreen())]))]:[],account())}
+  r.owe?[act('quiet','Marcar como pagado',settleBill)]:[],account())}
+/* only whoever knows the PIN can say it was paid */
+function settleBill(){
+ if(!set.pin){r.owe=r.oweN=0;done();return toast('¡Cuenta pagada!')}
+ ask('Marcar como pagado','Tu pareja confirma con su PIN.',p=>right(p,()=>{r.owe=r.oweN=0;done();lockScreen('¡Cuenta pagada! Para jugar, tu pareja pone su PIN.')}),[act('quiet','Queda pendiente',()=>lockScreen())],account())}
 /* five wrong PINs mean a short wait, also after reloading */
 function right(p,ok){
  if(p===set.pin){L.bad=0;keepL();return ok()}
