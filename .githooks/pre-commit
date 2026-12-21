@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stamps the version shown under the game's title each time index.html changes:
+# a number that goes up with every commit, and the local date and time.
+git diff --cached --quiet -- index.html && exit 0
+python3 - "$(( $(git rev-list --count HEAD) + 1 ))" <<'PY' || exit 1
+import re, sys, datetime
+d = datetime.datetime.now()
+mes = 'ene feb mar abr may jun jul ago sep oct nov dic'.split()[d.month - 1]
+tag = f'v{sys.argv[1]} · {d.day} {mes}, {d:%H:%M}'
+s = open('index.html', encoding='utf-8').read()
+s, n = re.subn(r'(<small id="ver">)[^<]*', lambda m: m[1] + tag, s)
+if n != 1: sys.exit('version tag not found in index.html')
+open('index.html', 'w', encoding='utf-8').write(s)
+print('version:', tag)
+PY
+git add index.html
