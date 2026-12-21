@@ -257,6 +257,8 @@ legend{font-size:14px;font-weight:800;padding:0 6px}
 fieldset .row{display:flex;align-items:center;gap:10px}fieldset .row label{flex:1}fieldset .row button{flex:none;min-height:40px;padding:0 14px;font-size:15px}
 fieldset label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;font-weight:600}
 input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--blue)}
+.bk{display:grid;gap:8px;padding-bottom:12px}.bk p{margin:0}
+#sT{min-height:104px;font-size:16px;margin-top:12px;word-break:break-all;-webkit-user-select:text;user-select:text}#sT[hidden]{display:none}
 textarea{display:block;width:100%;min-height:118px;font-size:16px;line-height:1.4;border:2px solid #8a99c8;border-radius:12px;padding:8px 10px;background:#fff;margin-top:4px}
 #tryT{min-width:0;flex:1}#paws{flex:none;font-weight:800;padding:5px 11px;border-radius:99px;background:#e6eaf6;color:var(--ink)}
 #paws{background:var(--honey);display:flex;align-items:center;gap:5px}#paws svg{width:18px;height:18px}
@@ -348,7 +350,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
  <div class="pad"><div class="try"><span id="tryT"></span><div id="jar" role="img"></div><b id="paws"></b></div><div class="grid" id="grid" role="group" aria-label="Tus números"></div><div class="named" id="named"></div><div id="card" aria-hidden="true"></div></div>
  <div class="act"><button class="main" id="go"></button><div class="alts"><button class="quiet" id="pick">Elige por mí</button><button class="quiet" id="fin" hidden>Terminar por hoy</button></div></div>
 </div></main>
-<dialog id="dWin"><img id="winImg" alt=""><h2 id="winH"></h2><p id="winP"></p><div class="stackb"><button class="main" id="winB" data-close>¡Yupi!</button><button class="quiet" id="winS" hidden></button></div></dialog>
+<dialog id="dWin"><img id="winImg" alt=""><h2 id="winH"></h2><p id="winP"></p><div class="stackb"><button class="main" id="winB" data-close>¡Yupi!</button><button class="quiet" id="winS" hidden></button><button class="quiet" id="winK" hidden>Guardar respaldo</button></div></dialog>
 <dialog id="dAlbum"><h2>Álbum de ositos</h2><p id="aP"></p><ul id="aList"></ul><div id="aBig"></div><div class="stackb"><button class="main" data-close>Volver al juego</button></div></dialog>
 <dialog id="dGift"><p class="tag" id="gTag"></p><div id="gArt"></div><div id="gPick"></div><h2 id="gH"></h2><p id="gP"></p><div class="stackb"><button class="main" id="gB" data-close>Ver el número</button><button class="quiet" id="gNo" data-close>Mejor no</button></div></dialog>
 <dialog id="dMini"><h2 id="mH"></h2><p id="mP" aria-live="polite"></p><div id="stage"></div><div class="stackb" id="mBtns"></div></dialog>
@@ -368,8 +370,10 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
  <label>Premio grande <small>(vacío = sin premio grande)</small><input id="fBig" type="text" maxlength="40" autocomplete="off"></label>
  <label>Osos guardados para ganarlo<input id="fBigAt" type="number" inputmode="numeric" min="1" max="6" required></label>
  <label>Cupones <small>(uno por línea)</small><textarea id="fCoup"></textarea></label>
- <p class="note" id="chance" aria-live="polite"></p><p class="note" id="paidT"></p></div>
+ <p class="note" id="chance" aria-live="polite"></p><p class="note" id="paidT"></p>
+ <fieldset class="bk"><legend>Respaldo</legend><p class="note" id="bkT"></p><button class="quiet" type="button" id="bkSave">Guardar respaldo</button><button class="quiet" type="button" id="bkLoad">Recuperar respaldo</button></fieldset></div>
  <div class="stackb"><button class="main">Guardar</button><button class="quiet" type="button" data-close>Volver al juego</button></div></form></dialog>
+<dialog id="dSave"><h2 id="sH"></h2><p id="sP" aria-live="polite"></p><textarea id="sT" aria-label="Código de respaldo" spellcheck="false" autocomplete="off" autocapitalize="off" hidden></textarea><div class="stackb" id="sB"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 {
@@ -590,7 +594,8 @@ $('fin').onclick=()=>{
  if(won)newBear();else if(!r.mini)nextTry(r.base);
  done();
  const p=r.paws,keep='Ya llevas '+p+' de '+set.goal+' huellitas. '+(p===1?'Te la guardo.':'Te las guardo.');
- prize(img,'¡Hasta la próxima!',(won?(how==='saved'?'Tu osito queda guardado.':how==='big'?'¡Disfruta tu premio grande!':'¡Disfruta tu oso!')+(p?' '+keep:''):p?keep:'Aquí te espero para juntar tus huellitas.')+(r.mini?' Y te debo un minijuego.':''),'Seguir jugando')};
+ prize(img,'¡Hasta la próxima!',(won?(how==='saved'?'Tu osito queda guardado.':how==='big'?'¡Disfruta tu premio grande!':'¡Disfruta tu oso!')+(p?' '+keep:''):p?keep:'Aquí te espero para juntar tus huellitas.')+(r.mini?' Y te debo un minijuego.':''),'Seguir jugando');
+ $('winK').hidden=!(r.paws||r.bears||r.saved)||readBk().mark===mark()};
 $('go').onclick=()=>{
  if(veil||party||!r.seen&&!r.over)return;
  fresh=-1;
@@ -705,7 +710,7 @@ function render(){
 const bigOn=()=>!!set.big&&set.bigAt>0;
 const undecided=()=>!!r.over&&bigOn()&&!r.chosen;
 let asking=false;
-function prize(src,title,text,btn,save=''){$('winS').hidden=!save;$('winS').textContent=save;asking=!!save;$('winImg').src=src;$('winH').textContent=title;$('winP').textContent=text;$('winB').textContent=btn;if(!$('dWin').open)$('dWin').showModal()}
+function prize(src,title,text,btn,save=''){$('winK').hidden=true;$('winS').hidden=!save;$('winS').textContent=save;asking=!!save;$('winImg').src=src;$('winH').textContent=title;$('winP').textContent=text;$('winB').textContent=btn;if(!$('dWin').open)$('dWin').showModal()}
 function confetti(host=document.body){sfx.yay();const cols=['#df2f2a','#ffcb3d','#2c5fc9','#fff'];
  for(let i=0;i<40;i++){const b=h('i','bit');b.style.cssText='left:'+rand(100)+'vw;background:'+cols[i%4]+';animation-delay:'+i*25+'ms';host.append(b);setTimeout(()=>b.remove(),3600)}}
 let newest='';
@@ -1108,6 +1113,43 @@ function openMini(){
    face(MINIS.scratch,'Raspa con la moneda. Con tres ositos iguales ganas el premio.',[box],[]);
    beat=setInterval(tick,16)}})[trial||r.mini]();
  if(!$('dMini').open)$('dMini').showModal()}
+/* ---------- backup: the whole game as a code to keep somewhere else ---------- */
+const BK=KEY+'-respaldo',readBk=()=>{try{return JSON.parse(localStorage.getItem(BK))||{}}catch(e){return{}}};
+/* changes whenever there is progress worth saving again */
+const mark=()=>[r.tries,r.paws,r.bears,r.saved,r.past+r.paid,r.over,r.chosen].join();
+const day=t=>new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+const progress=(x,goal)=>huellitas(x.over?Math.max(0,x.paws-goal):x.paws)+' y '+plural(x.bears+(x.over?1:0),'oso ganado','osos ganados');
+const sum=t=>{let n=2166136261;for(let i=0;i<t.length;i++)n=Math.imul(n^t.charCodeAt(i),16777619);return(n>>>0).toString(36)};
+/* only letters, digits, dots and dashes: chat apps eat underscores and asterisks. The length lets it be found inside a longer message */
+function encode(){let b='';for(const x of new TextEncoder().encode(JSON.stringify({at:Date.now(),set,r,mute})))b+=String.fromCharCode(x);
+ const d=btoa(b).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'.');return'PAPELITOS-'+d.length+'-'+sum(d)+'-'+d}
+/* gives the saved game, or the reason it can't be used */
+function decode(text){
+ const m=/PAPELITOS-(\d+)-([0-9a-z]+)-([\s\S]*)/.exec(text);if(!m)return'Aquí no veo un respaldo. Pega el mensaje completo.';
+ const d=m[3].replace(/\s/g,'').slice(0,+m[1]);if(d.length<+m[1]||sum(d)!==m[2])return'El código está incompleto. Copia otra vez el mensaje completo.';
+ try{const v=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.replace(/-/g,'+').replace(/\./g,'/')),c=>c.charCodeAt(0)))),x=v.r;
+  if(v.set.v>DEF.v)return'Este respaldo es de una versión más nueva. Recarga la página y prueba otra vez.';
+  if(x.v===3&&Object.hasOwn(KINDS,x.kind)&&x.nums.length===PAPERS&&[x.gifts,x.opened,x.named,x.album].every(Array.isArray)&&[x.paws,x.bears,x.tries,x.paid,x.past].every(Number.isFinite))return v}catch(e){}
+ return'No pude leer este respaldo.'}
+function sheet(title,text,btns,field=null){$('sH').textContent=title;$('sP').textContent=text;$('sT').hidden=field===null;$('sT').value=field||'';$('sT').readOnly=!!field;$('sB').replaceChildren(...btns);if(!$('dSave').open)$('dSave').showModal()}
+const shut=(t='Volver al juego')=>act('quiet',t,()=>$('dSave').close());
+function backup(title,no){
+ const msg='Respaldo de Papelitos de la suerte, '+day(Date.now())+': '+progress(r,set.goal)+'. Para recuperarlo, entra a Reglas, toca «Recuperar respaldo» y pega este mensaje completo.\n\n'+encode();
+ const kept=text=>{try{localStorage.setItem(BK,JSON.stringify({at:Date.now(),mark:mark()}))}catch(e){}bkText();$('winK').hidden=true;sheet('¡Respaldo listo!',text,[act('main','Listo',()=>$('dSave').close())])};
+ const copy=async()=>{try{await navigator.clipboard.writeText(msg);kept('Ya está copiado. Pégalo en un chat contigo o en tus notas.')}catch(e){
+   sheet('Copia tu respaldo','Copia todo este texto y guárdalo en un chat contigo o en tus notas.',[act('main','Ya lo copié',()=>kept('Guárdalo donde lo encuentres fácil.')),shut()],msg);$('sT').focus();$('sT').select();$('sT').scrollTop=0}};
+ const send=async()=>{try{await navigator.share({text:msg});kept('Guárdalo donde lo encuentres fácil.')}catch(e){if(e.name!=='AbortError')copy()}};
+ const can=!!navigator.share&&matchMedia('(pointer:coarse)').matches;
+ sheet(title,'Van '+progress(r,set.goal)+'. Con este respaldo no se pierden, aunque se borre el navegador o cambies de teléfono.',[...(can?[act('main','Enviar respaldo',send)]:[]),act(can?'quiet':'main','Copiar respaldo',copy),shut(no)])}
+function restore(){
+ const check=()=>{const v=decode($('sT').value);if(typeof v==='string'){$('sP').textContent=v;return}
+  sheet('¿Recuperar este respaldo?','Es del '+day(v.at)+' y tiene '+progress(v.r,v.set.goal)+'. Reemplaza lo que hay ahora aquí: '+progress(r,set.goal)+'.',[act('main','Sí, recuperar',()=>{
+   try{localStorage.setItem(KEY,JSON.stringify({set:v.set,r:v.r,mute:v.mute}));localStorage.removeItem(BK);location.reload()}catch(e){$('sP').textContent='Este navegador no deja guardar datos, así que no pude recuperarlo.'}}),shut('No, dejarlo como está')])};
+ sheet('Recuperar respaldo','Pega aquí el mensaje de tu respaldo.',[act('main','Revisar',check),shut()],'')}
+function bkText(){const b=readBk();$('bkT').textContent=!b.at?'Todavía no hay ningún respaldo.':'Último respaldo: '+day(b.at)+'.'+(b.mark===mark()?' Está al día.':' Ya hay avances nuevos.')}
+$('bkSave').onclick=()=>backup('Guardar respaldo');$('winK').onclick=()=>backup('Guardar respaldo');$('bkLoad').onclick=restore;
+/* ask the browser not to clear the game on its own; Firefox would show a prompt, so not there */
+if(!/Firefox/.test(navigator.userAgent))try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
 /* ---------- rules ---------- */
 for(const[id,o]of[['fMinis',MINIS],['fGifts',GIFTS]])for(const k in o){const l=h('label'),i=h('input');i.type='checkbox';i.value=k;i.id=id+'-'+k;l.append(i,o[k]);
  {const d=h('div','row'),b=act('quiet','Probar',()=>{if(id==='fGifts')return showGift(k,null,'Cerrar',true);trial=k;openMini()});b.type='button';b.setAttribute('aria-label','Probar '+o[k].toLowerCase());d.append(l,b);$(id).append(d)}}
@@ -1135,7 +1177,7 @@ function chance(){const t=typed(),o=odds(t,100000),n=Math.max(1,Math.round(o.tri
  $('chance').textContent='Gana huellitas en cerca del '+Math.round(o.win*100)+'% de los intentos, y un oso cada '+plural(n,'intento','intentos')+' más o menos. Para entonces ya pagó unos '+pesos(Math.round(n*o.paid*t.price))+' y el oso te cuesta '+t.bear+'.'}
 const openRules=()=>{if(veil||party)return;$('fPrice').value=set.price;$('fBear').value=set.bear;$('fBase').value=set.base;$('fEvery').value=set.every;$('paidT').textContent='Para este oso lleva '+pesos(r.paid)+' en '+plural(r.tries,'intento','intentos')+'. En total: '+pesos(Math.round((r.past+r.paid)*100)/100)+' y '+plural(r.bears+(r.over?1:0),'oso','osos')+'.'+(r.saved?' Tiene '+plural(r.saved,'oso guardado','osos guardados')+' para el premio grande.':'');$('fGoal').value=set.goal;$('fPaws').value=r.over?Math.max(0,r.paws-set.goal):r.paws;$('fHit').value=set.hit;$('fNear').value=set.near;$('fMax').value=set.max;$('fSur').value=set.surprises;$('fCoup').value=set.coupons.join('\n');$('fBig').value=set.big;$('fBigAt').value=set.bigAt;
  for(const[id,on]of[['fMinis',set.minis],['fGifts',set.gifts]])$(id).querySelectorAll('input').forEach(i=>i.checked=on.includes(i.value));
- chance();$('dRules').showModal();$('dRules').scrollTop=0};
+ chance();bkText();$('dRules').showModal();$('dRules').scrollTop=0};
 $('rulesF').onchange=chance;
 $('rulesF').onsubmit=e=>{e.preventDefault();
  const keep=r.over?after():{past:r.past,bears:r.bears,tries:r.tries,paid:r.paid};
