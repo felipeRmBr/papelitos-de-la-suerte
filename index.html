@@ -264,7 +264,7 @@ input[type=checkbox]{width:24px;height:24px;min-height:0;margin:0;flex:none;acce
 .bk[hidden]{display:none}.bk{display:grid;gap:8px;padding-bottom:12px}.bk p{margin:0}
 #sT{min-height:104px;font-size:16px;margin-top:12px;word-break:break-all;-webkit-user-select:text;user-select:text}#sT[hidden]{display:none}
 textarea{display:block;width:100%;min-height:118px;font-size:16px;line-height:1.4;border:2px solid #8a99c8;border-radius:12px;padding:8px 10px;background:#fff;margin-top:4px}
-#tryT{min-width:0;flex:1}#paws{flex:none;font-weight:800;padding:5px 11px;border-radius:99px;background:#e6eaf6;color:var(--ink)}
+#paws{flex:none;margin-left:auto;font-weight:800;padding:5px 11px;border-radius:99px;background:#e6eaf6;color:var(--ink)}
 #paws{background:var(--honey);display:flex;align-items:center;gap:5px}#paws svg{width:18px;height:18px}
 .pad{position:relative}
 #card{position:absolute;left:8px;right:8px;z-index:4;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:8px 12px 12px;box-shadow:0 8px 24px rgba(23,39,84,.35);display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;color:#d9dff2;animation:cardin .45s cubic-bezier(.3,1.5,.5,1)}
@@ -356,7 +356,6 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 #gbL button{padding:0 12px;font-size:15px}#gbL button:disabled{background:none;box-shadow:none;color:var(--soft)}
 #gbL .sure{grid-column:1/-1}
 /* the PIN screen and the running account */
-#tryT small{display:block;font-size:13px;line-height:1.1;font-weight:700;color:var(--soft)}
 #dLock img{width:84px;height:84px}
 #lA,#winA{margin-top:8px;font-weight:800}
 #dots{display:flex;justify-content:center;gap:14px;margin:14px 0}
@@ -368,11 +367,11 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v12.2</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v12.3</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
- <div class="pad"><div class="try"><span id="tryT"></span><div id="jar" role="img"></div><b id="paws"></b></div><div class="grid" id="grid" role="group" aria-label="Tus números"></div><div class="named" id="named"></div><div id="card" aria-hidden="true"></div></div>
+ <div class="pad"><div class="try"><div id="jar" role="img"></div><b id="paws"></b></div><div class="grid" id="grid" role="group" aria-label="Tus números"></div><div class="named" id="named"></div><div id="card" aria-hidden="true"></div></div>
  <div class="act"><button class="main" id="go"></button><div class="alts"><button class="quiet" id="pick">Elige por mí</button><button class="quiet" id="fin" hidden>Terminar por hoy</button></div></div>
 </div></main>
 <dialog id="dWin"><img id="winImg" alt=""><h2 id="winH"></h2><p id="winP"></p><p id="winA" hidden></p><div class="stackb"><button class="main" id="winB" data-close>¡Yupi!</button><button class="quiet" id="winS" hidden></button><button class="quiet" id="winK" hidden>Guardar respaldo</button></div></dialog>
@@ -730,7 +729,6 @@ function render(){
   b.className='paper'+(see?' open':'')+(see&&!op?' left':'')+(veil===1&&i===cur?' gone':'')+(op&&r.named.some(n=>Math.abs(n-r.nums[i])<=reach())?' hit':'')+(!see&&r.hint===i?' hinted':'');
   b.firstChild.textContent=see?r.nums[i]:'';b.lastChild.textContent=!see&&tag?hintRange():tag;b.lastChild.hidden=!tag;b.lastChild.className=see&&r.gifts[i]==='grumpy'?'bad':'';
   b.disabled=see||!can;b.setAttribute('aria-label',(see?'Papelito '+(i+1)+': '+r.nums[i]+(op?'':', sin abrir'):'Abrir papelito '+(i+1))+(tag?', '+tag:''))});
- $('tryT').textContent='Intento '+(r.tries+(naming?1:0));if(r.owe)$('tryT').append(h('small','','Cuenta: $'+r.owe.toLocaleString('es-MX')));
  drawJar();if(!veil)drawBagB();
  $('paws').replaceChildren(pawIcon(),r.paws-(veil?r.got:0)+' de '+set.goal);
  const won=!naming&&!veil&&r.got>0;$('card').hidden=!won;
@@ -740,7 +738,7 @@ function render(){
  if(G.children.length!==r.max)G.replaceChildren(...Array.from({length:r.max},(_,i)=>{const b=h('button','',i+1);b.onclick=()=>toggle(i+1);return b}));
  [...G.children].forEach((b,i)=>{const v=i+1,d=drawn.includes(v);b.disabled=!naming;b.classList.toggle('drawn',d);b.classList.toggle('exact',d&&r.named.includes(v));b.classList.toggle('near',d&&!r.named.includes(v)&&r.named.some(x=>Math.abs(x-v)<=reach()));b.classList.toggle('friend',!!close&&v===pal&&v!==lastN&&veil===2);b.classList.toggle('path',!!close&&v>Math.min(pal,lastN)&&v<Math.max(pal,lastN));b.setAttribute('aria-pressed',r.named.includes(i+1));b.classList.toggle('warm',!r.named.includes(i+1)&&r.named.some(x=>Math.abs(x-i-1)<=reach()))});
  $('named').hidden=true;document.querySelector('.act').classList.toggle('off',can||veil>0||party>0);$('named').replaceChildren(...[...r.named].sort((a,b)=>a-b).map(x=>h('b','',x)));
- $('go').textContent=undecided()?'Elegir mi premio':r.over?'Ir por otro oso':can?'Toca un papelito':naming?(left===1?'Falta ':'Faltan ')+numeros(left):r.mini?'Jugar minijuego':'Intentar otra vez';
+ $('go').textContent=undecided()?'Elegir mi premio':r.over?'Ir por otro oso':can?'Toca un papelito':naming?(left===1?'Falta ':'Faltan ')+numeros(left):r.mini?'Jugar minijuego':'Jugar uno más';
  $('go').disabled=naming||can||veil>0;
  $('pick').hidden=!naming||!left;$('fin').hidden=naming||can||veil>0}
 /* paws won with the last paper, counting the ones its surprise gave */
@@ -794,15 +792,19 @@ const bagN=()=>r.bag.gratis+r.bag.easy+r.bag.hint+r.cup.length;
 $('bagB').append(svg(BAGPIC),h('i'));let bagWas=-1;
 function drawBagB(){const n=bagN(),b=$('bagB');b.lastChild.textContent=n;b.lastChild.hidden=!n;b.setAttribute('aria-label','Mi bolsita: '+plural(n,'sorpresa','sorpresas'));
  if(bagWas>=0&&n>bagWas){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}bagWas=n}
-/* a hint also helps with the extra paper of a try; the others only before a try begins */
-const canUse=k=>!veil&&!party&&!r.over&&(k==='hint'?!r.seen&&r.hint<0:!r.locked&&!r[k]);
-const inUse=k=>k==='hint'?r.hint>=0:!r.locked&&!!r[k];
+/* a hint also helps with the extra paper of a try; the others only before a try begins. A free turn also works once a try is over: it starts the next one */
+const canUse=k=>!veil&&!party&&!r.over&&(k==='hint'?!r.seen&&r.hint<0:k==='gratis'&&r.seen?!r.gratisNext:!r.locked&&!r[k]);
+const inUse=k=>k==='hint'?r.hint>=0:!r.locked&&!!r[k]||!!r[k+'Next'];
 function useIt(k){if(!canUse(k)||!r.bag[k])return;
+ if(k==='gratis'&&r.seen){fresh=-1;r.bag.gratis--;r.gratisNext=true;$('dBag').close();sfx.gift();
+  /* a waiting minigame goes first, and the free turn follows it */
+  if(r.mini){done();return openMini()}
+  nextTry(r.base);return done()}
  if(k==='hint'){const left=r.nums.map((_,i)=>i).filter(i=>!r.opened.includes(i));if(!left.length)return;r.hint=left[rand(left.length)]}else r[k]=true;
  r.bag[k]--;done();$('dBag').close();sfx.gift()}
 function drawBag(note=''){
  const rest=r.seen||r.over,kinds=Object.keys(BAG).filter(k=>r.bag[k]);
- $('gbP').textContent=note||(!bagN()?'Está vacía. Aquí se guardan los turnos gratis, la puntería fácil, las pistas y los cupones que encuentres.':kinds.length?rest?'Empieza otro intento para usar tus sorpresas.':'Úsalas cuando quieras, antes de abrir un papelito.':'Canjea tus cupones cuando quieras.');
+ $('gbP').textContent=note||(!bagN()?'Está vacía. Aquí se guardan los turnos gratis, la puntería fácil, las pistas y los cupones que encuentres.':kinds.length?rest?(r.over?'Podrás usar tus sorpresas con tu próximo oso.':canUse('gratis')&&r.bag.gratis?'Con un turno gratis juegas uno más sin pagar.'+(kinds.length>1?' Lo demás se usa al empezar.':''):'Toca «Jugar uno más» y luego usa tus sorpresas.'):'Úsalas cuando quieras, antes de abrir un papelito.':'Canjea tus cupones cuando quieras.');
  const row=(art,name,text,btn)=>{const li=h('li'),d=h('div');d.append(h('b','',name),h('span','',text));li.append(svg(art),d,btn);return li};
  $('gbL').replaceChildren(...kinds.map(k=>{const b=act('quiet',inUse(k)?'En uso':'Usar',()=>useIt(k));b.disabled=!canUse(k);b.setAttribute('aria-label',b.textContent+': '+BAG[k][0]);return row(ART[k],BAG[k][0]+(r.bag[k]>1?' x'+r.bag[k]:''),BAG[k][1](),b)}),
   ...r.cup.map((c,i)=>{const b=act('quiet','Canjear',()=>{
@@ -1386,7 +1388,7 @@ const showRules=()=>{lockText();$('fPrice').value=set.price;$('fBear').value=set
 $('rulesF').onchange=chance;
 $('rulesF').onsubmit=e=>{e.preventDefault();
  /* what was in use but not spent yet goes back into the bag */
- if(!r.over){if(!r.locked)for(const k of['easy','gratis'])if(r[k])r.bag[k]++;if(r.hint>=0)r.bag.hint++}
+ if(!r.over){if(!r.locked)for(const k of['easy','gratis'])if(r[k])r.bag[k]++;if(r.gratisNext)r.bag.gratis++;if(r.hint>=0)r.bag.hint++}
  const keep=r.over?after():{past:r.past,bears:r.bears,owe:r.owe,oweN:r.oweN,bag:r.bag,cup:r.cup,tries:r.tries,paid:r.paid};
  set=typed();r={...deal(),...keep,honey:Math.min(r.honey,set.every),...(r.over?{}:{kind:r.kind}),paws:Math.min(num($('fPaws').value,0,50,0),set.goal-1)};fresh=-1;$('dRules').close();done()};
 if(!r)r=deal();
