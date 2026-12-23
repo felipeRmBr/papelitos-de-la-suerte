@@ -368,7 +368,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v12.1</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v12.2</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
@@ -400,7 +400,8 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
  <label>Cupones <small>(uno por línea)</small><textarea id="fCoup"></textarea></label>
  <p class="note" id="chance" aria-live="polite"></p><p class="note" id="paidT"></p>
  <fieldset class="bk" id="cF" hidden><legend>Guardado automático</legend><p class="note" id="cT"></p><button class="quiet" type="button" id="cB"></button></fieldset>
- <fieldset class="bk"><legend>Respaldo</legend><p class="note" id="bkT"></p><button class="quiet" type="button" id="bkSave">Guardar respaldo</button><button class="quiet" type="button" id="bkLoad">Recuperar respaldo</button></fieldset></div>
+ <fieldset class="bk"><legend>Respaldo</legend><p class="note" id="bkT"></p><button class="quiet" type="button" id="bkSave">Guardar respaldo</button><button class="quiet" type="button" id="bkLoad">Recuperar respaldo</button></fieldset>
+ <fieldset class="bk"><legend>Empezar de cero</legend><p class="note">Borra huellitas, osos, álbum, bolsita y cuenta. Las reglas y el PIN se quedan igual.</p><button class="quiet" type="button" id="zB">Reiniciar el juego</button></fieldset></div>
  <div class="stackb"><button class="main">Guardar</button><button class="quiet" type="button" data-close>Volver al juego</button></div></form></dialog>
 <dialog id="dSave"><h2 id="sH"></h2><p id="sP" aria-live="polite"></p><textarea id="sT" aria-label="Código de respaldo" spellcheck="false" autocomplete="off" autocapitalize="off" hidden></textarea><div class="stackb" id="sB"></div></dialog>
 <dialog id="dLock"><img id="lI" alt=""><h2 id="lH"></h2><p id="lP" aria-live="polite"></p><p id="lA"></p><div id="dots" role="img"></div><div id="keys"></div><div class="stackb" id="lB"></div></dialog>
@@ -1215,6 +1216,12 @@ function restore(){
  sheet('Recuperar respaldo','Pega aquí el mensaje de tu respaldo.',[act('main','Revisar',check),shut()],'')}
 function bkText(){const b=readBk();$('bkT').textContent=!b.at?'Todavía no hay ningún respaldo.':'Último respaldo: '+day(b.at)+'.'+(b.mark===mark()?' Está al día.':' Ya hay avances nuevos.')}
 $('bkSave').onclick=()=>backup('Guardar respaldo');$('winK').onclick=()=>backup('Guardar respaldo');$('bkLoad').onclick=restore;
+/* start over: progress, bag and account go back to zero; the rules, the PIN and the private link stay */
+$('zB').onclick=()=>sheet('¿Empezar de cero?','Se borra todo lo jugado: '+progress(r,set.goal)+', el álbum, la bolsita y los intentos. '+(r.owe?'También la cuenta por pagar de '+pesos(r.owe)+'.':'No hay cuenta por pagar.'),[
+ act('main','Sí, empezar de cero',()=>{
+  const old=r;r=null;r=deal();fresh=-1;pour=0;$('dRules').close();done();
+  sheet('¡Listo, desde cero!','Las reglas y el PIN siguen igual. Si fue un error, puedes deshacerlo ahora; al cerrar esta ventana ya no.',[act('main','Listo',()=>$('dSave').close()),act('quiet','Deshacer',()=>{r=old;$('dSave').close();done();toast('Tu juego está como antes.')})])}),
+ shut('No, dejarlo como está')]);
 /* ask the browser not to clear the game on its own; Firefox would show a prompt, so not there */
 if(!/Firefox/.test(navigator.userAgent))try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
 /* ---------- cloud: the game saves itself in Firestore, under the random key in the private link ---------- */
