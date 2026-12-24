@@ -317,8 +317,6 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 #aBig.new .on:last-of-type,#aBig .fresh{animation:pop .6s cubic-bezier(.3,1.9,.5,1) .35s both}
 #aBig button{grid-column:1/-1;margin-top:6px;font-size:15px}
 #aBig .step{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:16px}#aBig .step button{width:48px;padding:0;font-size:24px}#aBig .step button:disabled{opacity:.4}#aBig output{min-width:28px;text-align:center;font-size:24px;font-weight:800}
-#aBig .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#aBig .chips button{margin:0;min-height:44px;padding:0 14px;overflow-wrap:anywhere}#aBig .chips [aria-pressed=true]{background:var(--ink);color:#fff}
-#aBig input{grid-column:1/-1}#aBig input[hidden]{display:none}
 #aBig .owed{grid-column:1/-1;margin-top:6px;padding-top:8px;border-top:2px dashed var(--line)}
 #aList i{position:absolute;right:5px;top:5px;font-style:normal;font-size:14px;background:var(--red);color:#fff;border-radius:99px;padding:1px 8px}
 /* a surprise gets the screen to itself before the number shows */
@@ -371,7 +369,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
 </style>
 </head>
 <body>
-<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v13.1</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
+<header><div class="ttl"><h1>Papelitos de la suerte</h1><small id="ver">v13.2</small></div><button id="bagB"></button><button id="albumB" aria-label="Álbum de ositos"></button><button id="soundB"></button></header>
 <main><div class="col naming" id="col">
  <div class="scene"><img id="bear" alt=""><p class="bubble" id="say" aria-live="polite"></p></div>
  <div class="tbl"><div class="table" id="papers"></div></div>
@@ -388,7 +386,7 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
  <fieldset class="bk" id="vF"><legend>Premios por entregar</legend><div id="vL"></div></fieldset>
  <fieldset class="bk"><legend>Candado</legend><p class="note" id="kT"></p><button class="quiet" type="button" id="kB"></button><button class="quiet" type="button" id="kX">Quitar candado</button></fieldset>
  <label>Precio por intento <small>(en pesos)</small><input id="fPrice" type="number" inputmode="decimal" min="0" max="10000" step="any" required></label>
- <label>Valor de cada osito al canjearlo <small>(en pesos)</small><input id="fBear" type="number" inputmode="numeric" min="0" max="100000" required></label>
+ <label>Valor máximo del premio por osito <small>(en pesos)</small><input id="fBear" type="number" inputmode="numeric" min="0" max="100000" required></label>
  <label>Números en cada intento<input id="fBase" type="number" inputmode="numeric" min="1" max="50" required></label>
  <label>Fallos para llenar la ollita <small>(0 = sin minijuegos)</small><input id="fEvery" type="number" inputmode="numeric" min="0" max="20" required></label>
  <label>Huellitas para ganar un oso<input id="fGoal" type="number" inputmode="numeric" min="1" max="50" required></label>
@@ -399,7 +397,6 @@ header button{width:44px;padding:0;display:grid;place-items:center}header button
  <label>Papelitos con sorpresa <small>(de cada 6)</small><input id="fSur" type="number" inputmode="numeric" min="0" max="6" required></label>
  <fieldset><legend>Minijuegos</legend><div id="fMinis"></div></fieldset>
  <fieldset><legend>Sorpresas</legend><div id="fGifts"></div></fieldset>
- <label>Premios para canjear <small>(uno por línea; siempre puede pedir otra cosa)</small><textarea id="fPri"></textarea></label>
  <label>Cupones <small>(uno por línea)</small><textarea id="fCoup"></textarea></label>
  <p class="note" id="chance" aria-live="polite"></p><p class="note" id="paidT"></p>
  <fieldset class="bk" id="cF" hidden><legend>Guardado automático</legend><p class="note" id="cT"></p><button class="quiet" type="button" id="cB"></button></fieldset>
@@ -462,7 +459,7 @@ const plural=(n,uno,varios)=>n+' '+(n===1?uno:varios);
 const numeros=n=>plural(n,'número','números'),pesos=n=>plural(n,'peso','pesos'),huellitas=n=>plural(n,'huellita','huellitas');
 const MINIS={cards:'Más alta o más baja',memo:'Memoria de huellitas',pots:'Cuidado con las abejas',sleep:'El oso dormido',claw:'La garra',tele:'Telepatía',tower:'Torre de ositos',scratch:'Rasca y gana'};
 const GIFTS={free:'Papelito gratis',hint:'Pista',coupon:'Cupón',double:'Huellitas dobles',easy:'Puntería fácil',gratis:'Turno gratis',dare:'Doble o nada',box:'Cajita misteriosa',grumpy:'Oso gruñón'};
-const DEF={v:16,pin:'',price:10,bear:300,max:50,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),prizes:['Un oso','Maquillaje'],coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
+const DEF={v:17,pin:'',price:10,bear:300,max:50,base:2,every:3,surprises:2,goal:20,hit:3,near:5,minis:Object.keys(MINIS),gifts:Object.keys(GIFTS),coupons:['Un día sin lavar platos','Cumplo un antojo','Una ida a las maquinitas, yo pago','Cine con palomitas grandes, yo pago','Unas micheladas, yo invito']};
 /* coupons saved by the English version */
 const OLD={'You pick the movie':'Tú eliges la película','Dessert is on me':'Yo invito el postre','Breakfast in bed':'Desayuno en la cama','One foot massage':'Un masaje de pies','No dishes for a day':'Un día sin lavar platos'},es=x=>Object.hasOwn(OLD,x)?OLD[x]:x;
 let set={...DEF},r=null,fresh=-1,mute=false;
@@ -490,9 +487,9 @@ try{const v=JSON.parse(localStorage.getItem(KEY)),o=v&&v.set;
   if(!(o.v>=10)){set.near=DEF.near;set.hit=DEF.hit}
   if(!(o.v>=11)){set.price=DEF.price;set.max=DEF.max}
   if(!(o.v>=12))set.minis=[...new Set([...set.minis.filter(m=>m!=='rps'),'tele','tower','scratch'])];
-  /* the big prize became one more idea of what a bear can be traded for */
-  if(!(o.v>=16)){set.prizes=['Un oso',...(o.big==null?DEF.prizes.slice(1):o.big?[o.big]:[])];delete set.big;delete set.bigAt}
-  set.v=16}
+  /* prizes are agreed outside the game: only their value counts */
+  for(const k of['big','bigAt','prizes'])delete set[k];
+  set.v=17}
  if(v&&v.r&&v.r.v===3&&Object.hasOwn(KINDS,v.r.kind)){r={past:0,owe:0,oweN:0,cup:[],bears:0,honey:0,album:v.r.over?[v.r.kind]:[],saved:0,chosen:'',...v.r};if(!Array.isArray(r.vales))r.vales=[];if(r.over&&!r.chosen){r.saved++;r.chosen='saved'}mute=!!v.mute;if(r.mini&&!Object.hasOwn(MINIS,r.mini))r.mini='tele';r.gifts=r.gifts.map(g=>Object.hasOwn(GIFTS,g)?g:'');
   /* surprises already promised for the next try go into the bag */
   r.bag={gratis:0,easy:0,hint:0,...r.bag};for(const k of['easy','gratis'])if(r[k+'Next']){r[k+'Next']=false;r.bag[k]++}
@@ -750,7 +747,7 @@ function render(){
 const wonNow=()=>r.got+(r.plus||0);
 /* every bear won can be traded for any prize of up to set.bear pesos, and several together for a bigger one. Each trade leaves a voucher until it is handed over */
 const upTo=v=>v?' de hasta '+pesos(v):'';
-const valeText=x=>(x.t||'Un oso')+upTo(x.v);
+const valeText=x=>(x.t||'Premio')+upTo(x.v);
 let bill=false;
 function prize(src,title,text,btn,save=''){bill=false;$('winA').hidden=true;$('winK').hidden=true;$('winS').hidden=!save;$('winS').textContent=save;$('winImg').src=src;$('winH').textContent=title;$('winP').textContent=text;$('winB').textContent=btn;if(!$('dWin').open)$('dWin').showModal()}
 function confetti(host=document.body){sfx.yay();const cols=['#df2f2a','#ffcb3d','#2c5fc9','#fff'];
@@ -775,22 +772,17 @@ function drawAlbum(k,note){
  $('aList').replaceChildren(...KEYS.map(x=>{const n=r.album.filter(y=>y===x).length,now=x===r.kind&&!r.over,li=h('li',(n?'won':'')+(now?' now':'')+(x===k?' new':'')),i=h('img');i.src=urls[x];i.alt='';li.append(i,h('span','',n||now?KINDS[x].name:'???'));if(n>1)li.append(h('i','','x'+n));return li}));
  const A=$('aBig'),n=r.saved,t=h('div'),spots=h('div','spots');let many=n;
  for(let i=0;i<n;i++){const c=h('i','on'+(k&&r.chosen==='saved'&&i===n-1?' fresh':''));c.append(svg('<g fill="#1b2754">'+PAWG+'</g>'));spots.append(c)}
- t.append(h('b','',n?'Tienes '+plural(n,'osito','ositos')+' por canjear':'Ositos por canjear'),h('span','',(n?'':'Cada osito que ganes aparece aquí. ')+'Cada uno vale por un premio'+upTo(set.bear)+': un oso o lo que tú quieras. Si juntas varios, se suma su valor.'),spots);
+ t.append(h('b','',n?'Tienes '+plural(n,'osito','ositos')+' por canjear':'Ositos por canjear'),h('span','',(n?'':'Cada osito que ganes aparece aquí. ')+'Cada uno vale por un premio'+upTo(set.bear)+'. Si juntas varios, se suma su valor.'),spots);
  A.replaceChildren(svg(ART.gift),t);
  /* two taps, so nothing is traded by accident */
- const trade=(cls,label,go,ok)=>{const b=act(cls,label(),()=>{if(!ok())return;if(!sure){sure=true;b.textContent='¿Segura? Toca otra vez';return}go()});let sure=false;b.reset=()=>{sure=false;b.textContent=label()};return b};
+ const trade=(cls,label,go)=>{const b=act(cls,label(),()=>{if(!sure){sure=true;b.textContent='¿Segura? Toca otra vez';return}go()});let sure=false;b.reset=()=>{sure=false;b.textContent=label()};return b};
  if(n){
-  const other='Otra cosa',opts=[...set.prizes.filter(x=>x!==other),other],q=h('input');let what=opts[0];
-  q.type='text';q.maxLength=40;q.autocomplete='off';q.placeholder='¿Qué te gustaría?';q.setAttribute('aria-label','¿Qué te gustaría?');q.oninput=()=>b.reset();
-  const named=()=>what===other?q.value.trim():what;
-  const chips=h('div','chips');chips.append(...opts.map(x=>{const c=act('quiet',x,()=>{what=x;pickOne();b.reset();if(x===other)q.focus()});return c}));
-  const pickOne=()=>{[...chips.children].forEach((c,i)=>c.setAttribute('aria-pressed',opts[i]===what));q.hidden=what!==other};
-  const b=trade('main',()=>'Canjear '+many+' por'+(named()?': '+named():' un premio')+upTo(many*set.bear),()=>{
-   const v={n:many,v:many*set.bear,t:named(),at:Date.now()};r.vales=[...r.vales,v];r.saved-=many;if(r.over&&!r.saved)r.chosen='home';
-   done();sfx.win();confetti($('dAlbum'));drawAlbum('','¡Listo! Te deben: '+valeText(v)+'.');$('dAlbum').scrollTop=0},()=>{if(named())return true;q.focus();return false});
+  const b=trade('main',()=>'Canjear '+plural(many,'osito','ositos')+' por un premio'+upTo(many*set.bear),()=>{
+   const v={n:many,v:many*set.bear,t:'',at:Date.now()};r.vales=[...r.vales,v];r.saved-=many;if(r.over&&!r.saved)r.chosen='home';
+   done();sfx.win();confetti($('dAlbum'));drawAlbum('','¡Listo! Te deben un premio'+upTo(v.v)+'.');$('dAlbum').scrollTop=0});
   if(n>1){const c=h('output','',many),step=d=>{many=Math.max(1,Math.min(n,many+d));c.textContent=many;less.disabled=many===1;more.disabled=many===n;b.reset()},less=act('quiet','−',()=>step(-1)),more=act('quiet','+',()=>step(1)),w=h('div','step');
    less.setAttribute('aria-label','Un osito menos');more.setAttribute('aria-label','Un osito más');more.disabled=true;w.append(less,c,more);A.append(w)}
-  pickOne();A.append(chips,q,b)}
+  A.append(b)}
  if(r.vales.length){const d=h('div','owed');d.append(h('b','','Te deben'),...r.vales.map(x=>h('span','',valeText(x))));A.append(d)}}
 $('dWin').addEventListener('close',()=>{const k=newest;newest='';if(k)album(k)});
 $('albumB').append(svg('<path d="M18 12h58a8 8 0 0 1 8 8v60a8 8 0 0 1-8 8H18Z" fill="#fff" stroke="#1b2754" stroke-width="6" stroke-linejoin="round"/><path d="M30 12v76" stroke="#1b2754" stroke-width="5"/><g transform="translate(38 30) scale(.4)" fill="#df2f2a">'+PAWG+'</g>'));
@@ -1372,7 +1364,7 @@ for(const[id,o]of[['fMinis',MINIS],['fGifts',GIFTS]])for(const k in o){const l=h
  {const d=h('div','row'),b=act('quiet','Probar',()=>{if(id==='fGifts')return showGift(k,null,'Cerrar',true);trial=k;openMini()});b.type='button';b.setAttribute('aria-label','Probar '+o[k].toLowerCase());d.append(l,b);$(id).append(d)}}
 const ticked=id=>[...$(id).querySelectorAll('input:checked')].map(i=>i.value);
 function typed(){const max=num($('fMax').value,10,100,50),pr=Number($('fPrice').value);
- return{v:16,pin:set.pin,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):10,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),prizes:[...new Set($('fPri').value.split('\n').map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,12),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
+ return{v:17,pin:set.pin,price:Number.isFinite(pr)&&pr>=0?Math.min(Math.round(pr*100)/100,1e4):10,bear:num($('fBear').value,0,100000,300),max,base:num($('fBase').value,1,Math.floor(max/2),2),every:num($('fEvery').value,0,20,3),surprises:num($('fSur').value,0,PAPERS,2),goal:num($('fGoal').value,1,50,20),hit:num($('fHit').value,1,50,3),near:num($('fNear').value,0,20,5),minis:ticked('fMinis'),gifts:ticked('fGifts'),coupons:$('fCoup').value.split('\n').map(x=>x.trim().slice(0,80)).filter(Boolean).slice(0,20)}}
 /* play many quick tries, always naming well-spaced numbers: how often she earns paws, and how many a try is worth */
 function odds(t,total){
  const R=n=>Math.floor(Math.random()*n),u=unitOf(t.base),bag=usable(t);let paws=0,hits=0,n=cap(t.base,t.max),extra=0,lo=0,size=t.max,miss=0,ez=false,free=false,paid=0;
@@ -1395,7 +1387,7 @@ function chance(){const t=typed(),o=odds(t,100000),n=Math.max(1,Math.round(o.tri
 const openRules=()=>{if(veil||party)return;if(!set.pin)return showRules();ask('Reglas','Pon tu PIN para entrar.',p=>right(p,()=>{$('dLock').close();showRules()}),[leave()])};
 function drawVales(){$('vF').hidden=!r.vales.length;
  $('vL').replaceChildren(...r.vales.map(x=>{const d=h('div','row'),b=act('quiet','Entregado',()=>{if(!sure){sure=true;b.textContent='¿Seguro?';return}r.vales=r.vales.filter(y=>y!==x);done();drawVales()});let sure=false;b.type='button';d.append(h('span','',valeText(x)+' ('+new Date(x.at).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+')'),b);return d}))}
-const showRules=()=>{lockText();drawVales();$('fPrice').value=set.price;$('fBear').value=set.bear;$('fBase').value=set.base;$('fEvery').value=set.every;$('paidT').textContent='Para este oso lleva '+pesos(r.paid)+' en '+plural(r.tries,'intento','intentos')+'. En total: '+pesos(Math.round((r.past+r.paid)*100)/100)+' y '+plural(r.bears+(r.over?1:0),'oso','osos')+'.'+(r.saved?' Tiene '+plural(r.saved,'oso guardado','osos guardados')+' por canjear.':'');$('fGoal').value=set.goal;$('fPaws').value=r.over?Math.max(0,r.paws-set.goal):r.paws;$('fHit').value=set.hit;$('fNear').value=set.near;$('fMax').value=set.max;$('fSur').value=set.surprises;$('fCoup').value=set.coupons.join('\n');$('fPri').value=set.prizes.join('\n');
+const showRules=()=>{lockText();drawVales();$('fPrice').value=set.price;$('fBear').value=set.bear;$('fBase').value=set.base;$('fEvery').value=set.every;$('paidT').textContent='Para este oso lleva '+pesos(r.paid)+' en '+plural(r.tries,'intento','intentos')+'. En total: '+pesos(Math.round((r.past+r.paid)*100)/100)+' y '+plural(r.bears+(r.over?1:0),'oso','osos')+'.'+(r.saved?' Tiene '+plural(r.saved,'oso guardado','osos guardados')+' por canjear.':'');$('fGoal').value=set.goal;$('fPaws').value=r.over?Math.max(0,r.paws-set.goal):r.paws;$('fHit').value=set.hit;$('fNear').value=set.near;$('fMax').value=set.max;$('fSur').value=set.surprises;$('fCoup').value=set.coupons.join('\n');
  for(const[id,on]of[['fMinis',set.minis],['fGifts',set.gifts]])$(id).querySelectorAll('input').forEach(i=>i.checked=on.includes(i.value));
  chance();bkText();cText();$('dRules').showModal();$('dRules').scrollTop=0};
 $('rulesF').onchange=chance;
